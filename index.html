@@ -1,50 +1,5 @@
-<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>سوقنا | عقارات السودان</title>
-<style>
-*{box-sizing:border-box}body{margin:0;font-family:system-ui;background:#f1f5f4}
-.top{background:linear-gradient(135deg,#0b7a43,#0ea968);color:#fff;padding:22px 16px 30px;text-align:center;border-radius:0 0 24px 24px}
-.top h1{margin:0;font-size:32px}.top p{opacity:.9}
-.top button{background:#fff;color:#0b7a43;padding:12px 20px;border-radius:99px;border:0;font-weight:900;font-size:16px}
-.filters{background:#fff;margin:-14px 14px 10px;padding:12px;border-radius:16px;box-shadow:0 4px 16px #0001;display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.filters input,.filters select{padding:12px;border:1px solid #ddd;border-radius:10px;width:100%}
-.cats{display:flex;gap:8px;overflow:auto;padding:8px 14px}.cats button{border:1px solid #0b7a43;background:#fff;color:#0b7a43;padding:9px 16px;border-radius:99px;font-weight:700}.cats button.on{background:#0b7a43;color:#fff}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:6px 14px 14px}
-.card{background:#fff;border-radius:18px;overflow:hidden;box-shadow:0 2px 10px #0001;cursor:pointer}
-.card img{width:100%;height:160px;object-fit:cover}.b{padding:12px}.price{color:#0b7a43;font-weight:900;font-size:18px}
-.btn{display:block;text-align:center;background:#25D366;color:#fff;padding:11px;border-radius:10px;text-decoration:none;font-weight:800;margin-top:10px}
-.add{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#111;color:#fff;padding:14px 22px;border-radius:99px;border:0;font-weight:900;z-index:10}
-.modal{position:fixed;inset:0;background:#0008;display:none;place-items:end center;z-index:20}.modal.open{display:grid}
-.sheet{background:#fff;width:100%;max-width:520px;border-radius:22px 22px 0 0;max-height:92vh;overflow:auto}.sheet img{width:100%;height:240px;object-fit:cover}.sheet .b{padding:16px}.close{float:left;border:0;background:#eee;width:34px;height:34px;border-radius:50%}
-form label{display:block;font-weight:700;margin:12px 0 6px}form input,form select,form textarea{width:100%;padding:12px;border:1px solid #ddd;border-radius:10px}form textarea{height:80px}
-footer{text-align:center;padding:20px;color:#888;padding-bottom:80px}
-@media(max-width:600px){.grid{grid-template-columns:1fr}}
-</style>
-</head>
-<body>
-<div class="top"><h1>🏠 سوقنا</h1><p>أكبر سوق عقارات في السودان - بيع • إيجار • أراضي</p><button onclick="openAdd()">+ أضف عقارك مجاناً</button></div>
-<div class="filters"><input id="q" placeholder="🔍 ابحث: المنشية، الثورة..." oninput="run()"><select id="city" onchange="run()"><option value="">كل المدن</option><option>الخرطوم</option><option>أمدرمان</option><option>بحري</option><option>شرق النيل</option></select></div>
-<div class="cats" id="cats"></div>
-<div class="grid" id="grid"></div>
-
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>سوقنا</title><style>*{box-sizing:border-box}body{margin:0;font-family:system-ui;background:#f1f5f4}.top{background:#0b7a43;color:#fff;padding:22px 16px 30px;text-align:center;border-radius:0 0 24px 24px}.top button{background:#fff;color:#0b7a43;padding:12px 20px;border-radius:99px;border:0;font-weight:900}.filters{background:#fff;margin:-14px 14px 10px;padding:12px;border-radius:16px;display:grid;grid-template-columns:1fr 1fr;gap:8px}.filters input,.filters select{padding:12px;border:1px solid #ddd;border-radius:10px;width:100%}.cats{display:flex;gap:8px;overflow:auto;padding:8px 14px}.cats button{border:1px solid #0b7a43;background:#fff;color:#0b7a43;padding:9px 16px;border-radius:99px;font-weight:700}.cats button.on{background:#0b7a43;color:#fff}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:6px 14px}.card{background:#fff;border-radius:18px;overflow:hidden;box-shadow:0 2px 10px #0001;cursor:pointer}.card img{width:100%;height:160px;object-fit:cover}.b{padding:12px}.price{color:#0b7a43;font-weight:900}.btn{display:block;text-align:center;background:#25D366;color:#fff;padding:11px;border-radius:10px;text-decoration:none;font-weight:800;margin-top:10px}.add{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#111;color:#fff;padding:14px 22px;border-radius:99px;border:0;font-weight:900}.modal{position:fixed;inset:0;background:#0008;display:none;place-items:end center;z-index:20}.modal.open{display:grid}.sheet{background:#fff;width:100%;max-width:520px;border-radius:22px 22px 0 0;max-height:92vh;overflow:auto}.sheet img{width:100%;height:240px;object-fit:cover}.sheet .b{padding:16px}.close{float:left;border:0;background:#eee;width:34px;height:34px;border-radius:50%}form label{display:block;font-weight:700;margin:12px 0 6px}form input,form select,form textarea{width:100%;padding:12px;border:1px solid #ddd;border-radius:10px}footer{text-align:center;padding:20px;color:#888;padding-bottom:80px}@media(max-width:600px){.grid{grid-template-columns:1fr}}</style></head><body>
+<div class="top"><h1>🏠 سوقنا</h1><p>عقارات السودان - بيع • إيجار • أراضي</p><button onclick="openAdd()">+ أضف عقارك</button></div>
+<div class="filters"><input id="q" placeholder="ابحث..." oninput="run()"><select id="city" onchange="run()"><option value="">كل المدن</option><option>الخرطوم</option><option>أمدرمان</option><option>بحري</option><option>شرق النيل</option></select></div>
+<div class="cats" id="cats"></div><div class="grid" id="grid"></div>
 <div class="modal" id="modal" onclick="if(event.target==this)closeModal('modal')"><div class="sheet" id="sheet"></div></div>
-
-<div class="modal" id="addModal" onclick="if(event.target==this)closeModal('addModal')"><div class="sheet"><div class="b">
-<button class="close" onclick="closeModal('addModal')">✕</button>
-<h2>📣 أضف عقارك</h2><p style="color:#666">املأ البيانات واضغط إرسال، حتتفتح ليك واتساب برسالة جاهزة ترسلها لينا</p>
-<form onsubmit="sendWA(event)">
-<label>نوع العقار</label><select id="f_t"><option>شقة</option><option>بيت</option><option>أرض</option><option>محل</option></select>
-<label>بيع ولا إيجار؟</label><select id="f_cat"><option>بيع</option><option>إيجار</option></select>
-<label>عنوان العقار *</label>
-git add index.html
-git commit -m "simple whatsapp version"
-git push
-{t:"بيت",cat:"بيع",title:"اكتب العنوان هنا",city:"الخرطوم",price:"اكتب السعر هنا",phone:"249914212487",img:"رابط الصورة",desc:"اكتب الوصف هنا"},
-git add index.html
-git commit -m "new ad"
-git push
-git add index.html
-git commit ...
