@@ -8,7 +8,7 @@
 *{box-sizing:border-box}body{margin:0;font-family:system-ui;background:#f1f5f4;color:#111}
 .top{background:linear-gradient(135deg,#0b7a43,#0ea968);color:#fff;padding:22px 16px 30px;text-align:center;border-radius:0 0 24px 24px}
 .top h1{margin:0;font-size:32px}.top p{opacity:.9;margin:8px 0 16px}
-.top a{background:#fff;color:#0b7a43;padding:11px 18px;border-radius:99px;text-decoration:none;font-weight:900;display:inline-block}
+.top button{background:#fff;color:#0b7a43;padding:12px 20px;border-radius:99px;border:0;font-weight:900;font-size:16px}
 .filters{background:#fff;margin:-14px 14px 10px;padding:12px;border-radius:16px;box-shadow:0 4px 16px #0001;display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .filters input,.filters select{padding:12px;border:1px solid #ddd;border-radius:10px;font-size:15px;width:100%}
 .cats{display:flex;gap:8px;overflow:auto;padding:8px 14px}.cats button{border:1px solid #0b7a43;background:#fff;color:#0b7a43;padding:9px 16px;border-radius:99px;white-space:nowrap;font-weight:700}.cats button.on{background:#0b7a43;color:#fff}
@@ -16,67 +16,92 @@
 .card{background:#fff;border-radius:18px;overflow:hidden;box-shadow:0 2px 10px #0001;cursor:pointer;position:relative}
 .card img{width:100%;height:160px;object-fit:cover}
 .badge{position:absolute;top:10px;right:10px;background:#ffbf00;padding:5px 10px;border-radius:99px;font-size:12px;font-weight:900}
-.fav{position:absolute;top:10px;left:10px;background:#fff;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:18px;border:0}
+.mine{position:absolute;top:10px;left:10px;background:#111;color:#fff;padding:5px 10px;border-radius:99px;font-size:11px}
 .b{padding:12px}.price{color:#0b7a43;font-weight:900;font-size:18px}h3{margin:6px 0;font-size:16px}small{color:#666}
 .btn{display:block;text-align:center;background:#25D366;color:#fff;padding:11px;border-radius:10px;text-decoration:none;font-weight:800;margin-top:10px}
-.add{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#111;color:#fff;padding:14px 22px;border-radius:99px;text-decoration:none;font-weight:900;box-shadow:0 6px 20px #0004;z-index:10}
+.del{display:block;text-align:center;background:#ffe1e1;color:#c00;padding:9px;border-radius:10px;border:0;width:100%;margin-top:8px;font-weight:700}
+.add{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#111;color:#fff;padding:14px 22px;border-radius:99px;border:0;font-weight:900;box-shadow:0 6px 20px #0004;z-index:10;font-size:16px}
 .modal{position:fixed;inset:0;background:#0008;display:none;place-items:end center;z-index:20}.modal.open{display:grid}
-.sheet{background:#fff;width:100%;max-width:520px;border-radius:22px 22px 0 0;overflow:hidden;max-height:90vh;overflow:auto}.sheet img{width:100%;height:240px;object-fit:cover}.sheet .b{padding:16px}.close{float:left;border:0;background:#eee;width:34px;height:34px;border-radius:50%}
+.sheet{background:#fff;width:100%;max-width:520px;border-radius:22px 22px 0 0;overflow:hidden;max-height:92vh;overflow:auto}.sheet img{width:100%;height:240px;object-fit:cover}.sheet .b{padding:16px}.close{float:left;border:0;background:#eee;width:34px;height:34px;border-radius:50%}
+form label{display:block;font-weight:700;margin:12px 0 6px}form input,form select,form textarea{width:100%;padding:12px;border:1px solid #ddd;border-radius:10px;font-size:15px}form textarea{height:80px}
+.preview{width:100%;height:180px;object-fit:cover;border-radius:12px;display:none;margin-top:10px}
 footer{text-align:center;padding:20px;color:#888;padding-bottom:80px}
 @media(max-width:600px){.grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
-<div class="top"><h1>🏠 سوقنا</h1><p>أكبر سوق عقارات في السودان - بيع • إيجار • أراضي</p><a href="https://wa.me/249914212487?text=سلام عليكم، داير أعرض عقاري في سوقنا">+ أضف عقارك مجاناً</a></div>
+<div class="top"><h1>🏠 سوقنا</h1><p>أكبر سوق عقارات في السودان - بيع • إيجار • أراضي</p><button onclick="openAdd()">+ أضف عقارك مجاناً</button></div>
 
 <div class="filters">
 <input id="q" placeholder="🔍 ابحث: المنشية، الثورة، كافوري..." oninput="run()">
-<select id="city" onchange="run()"><option value="">كل المدن</option><option>الخرطوم</option><option>أمدرمان</option><option>بحري</option><option>شرق النيل</option></select>
-<select id="price" onchange="run()"><option value="">كل الأسعار</option><option value="low">أقل من 50 مليون</option><option value="mid">50 - 90 مليون</option><option value="high">أكتر من 90 مليون</option></select>
-<select id="rent" onchange="run()"><option value="">بيع وإيجار</option><option value="بيع">بيع بس</option><option value="إيجار">إيجار بس</option></select>
+<select id="city" onchange="run()"><option value="">كل المدن</option><option>الخرطوم</option><option>أمدرمان</option><option>بحري</option><option>شرق النيل</option><option>أخرى</option></select>
 </div>
-
 <div class="cats" id="cats"></div>
 <div class="grid" id="grid"></div>
 
-<div class="modal" id="modal" onclick="if(event.target==this)closeModal()"><div class="sheet" id="sheet"></div></div>
-<a class="add" href="https://wa.me/249914212487?text=سلام عليكم، داير أعرض عقاري">📣 أعرض عقارك</a>
+<!-- تفاصيل -->
+<div class="modal" id="modal" onclick="if(event.target==this)closeModal('modal')"><div class="sheet" id="sheet"></div></div>
+
+<!-- إضافة عقار -->
+<div class="modal" id="addModal" onclick="if(event.target==this)closeModal('addModal')"><div class="sheet"><div class="b">
+<button class="close" onclick="closeModal('addModal')">✕</button>
+<h2>📣 أضف عقارك</h2><p style="color:#666">املأ البيانات والعرض حينزل طوالي</p>
+<form onsubmit="saveAd(event)">
+<label>نوع العقار</label><select id="f_t"><option>شقة</option><option>بيت</option><option>أرض</option><option>محل</option></select>
+<label>بيع ولا إيجار؟</label><select id="f_cat"><option>بيع</option><option>إيجار</option></select>
+<label>عنوان العقار *</label><input id="f_title" required placeholder="مثال: شقة في المنشية">
+<label>المدينة</label><select id="f_city"><option>الخرطوم</option><option>أمدرمان</option><option>بحري</option><option>شرق النيل</option><option>أخرى</option></select>
+<label>السعر *</label><input id="f_price" required placeholder="مثال: 85,000,000 جنيه">
+<label>رقم الواتساب *</label><input id="f_phone" required value="0914212487">
+<label>وصف العقار</label><textarea id="f_desc" placeholder="كم غرفة؟ كم متر؟ أي طابق؟ قريب من شنو؟"></textarea>
+<label>صورة العقار</label><input type="file" accept="image/*" onchange="previewImg(event)">
+<img id="preview" class="preview">
+<button class="btn" style="font-size:17px;padding:14px" type="submit">✅ نشر العقار الآن</button>
+</form></div></div></div>
+
+<button class="add" onclick="openAdd()">📣 أضف عقارك</button>
 <footer>سوقنا © 2026 | واتساب 0914212487</footer>
 
 <script>
-let favs=JSON.parse(localStorage.getItem("favs")||"[]");
 let cat="الكل";
 const cats=["الكل","شقة","بيت","أرض","محل"];
-const data=[
-{id:1,t:"شقة",cat:"بيع",title:"شقة فاخرة - المنشية",city:"الخرطوم",price:"120,000,000 جنيه",num:120,img:"https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=800",desc:"شقة 3 غرف، صالة كبيرة، مطبخ حديث، طابق ثاني، قريبة من الشارع الرئيسي.",feat:1},
-{id:2,t:"بيت",cat:"بيع",title:"بيت - الثورة الحارة 15",city:"أمدرمان",price:"85,000,000 جنيه",num:85,img:"https://images.unsplash.com/photo-1568605114967-8130f3a36994?w=800",desc:"بيت 400 متر، 4 غرف، حوش كبير، موية وكهرباء متوفرة.",feat:0},
-{id:3,t:"أرض",cat:"بيع",title:"أرض سكنية - كافوري",city:"بحري",price:"45,000,000 جنيه",num:45,img:"https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=800",desc:"أرض 500 متر، شهادة بحث، في مربع هادئ ومخدوم.",feat:0},
-{id:4,t:"شقة",cat:"إيجار",title:"شقة مفروشة - الرياض",city:"الخرطوم",price:"250,000 جنيه / شهر",num:0,img:"https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=800",desc:"مفروشة بالكامل، مكيفات، انترنت، حراسة 24 ساعة.",feat:1},
-{id:5,t:"بيت",cat:"بيع",title:"بيت - شرق النيل",city:"شرق النيل",price:"60,000,000 جنيه",num:60,img:"https://images.unsplash.com/photo-1570129477492-45c003edd2be?w=800",desc:"بيت جديد، تشطيب حديث، قريب من المدارس والخدمات.",feat:0},
-{id:6,t:"محل",cat:"إيجار",title:"محل تجاري - السوق العربي",city:"الخرطوم",price:"400,000 جنيه / شهر",num:0,img:"https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=800",desc:"محل في موقع مميز، واجهة كبيرة، مناسب لكل الأنشطة.",feat:0},
-{id:7,t:"شقة",cat:"بيع",title:"شقة - أركويت",city:"الخرطوم",price:"95,000,000 جنيه",num:95,img:"https://images.unsplash.com/photo-1493809842364-78817add7ffb?w=800",desc:"شقة 2 غرفة، بلكونة، طابق أول، عمارة جديدة.",feat:0},
-{id:8,t:"أرض",cat:"بيع",title:"أرض زراعية - الجزيرة",city:"بحري",price:"30,000,000 جنيه",num:30,img:"https://images.unsplash.com/photo-1500076656116-558758c991c1?w=800",desc:"أرض زراعية 2 فدان، موية متوفرة، صالحة لكل المحاصيل.",feat:0},
+let myAds=JSON.parse(localStorage.getItem("myAds")||"[]");
+let tempImg="";
+const base=[
+{id:1,t:"شقة",cat:"بيع",title:"شقة فاخرة - المنشية",city:"الخرطوم",price:"120,000,000 جنيه",phone:"249914212487",img:"https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=800",desc:"شقة 3 غرف، صالة كبيرة، مطبخ حديث، طابق ثاني.",feat:1,mine:false},
+{id:2,t:"بيت",cat:"بيع",title:"بيت - الثورة الحارة 15",city:"أمدرمان",price:"85,000,000 جنيه",phone:"249914212487",img:"https://images.unsplash.com/photo-1568605114967-8130f3a36994?w=800",desc:"بيت 400 متر، 4 غرف، حوش كبير.",feat:0,mine:false},
+{id:3,t:"أرض",cat:"بيع",title:"أرض سكنية - كافوري",city:"بحري",price:"45,000,000 جنيه",phone:"249914212487",img:"https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=800",desc:"أرض 500 متر، شهادة بحث.",feat:0,mine:false},
+{id:4,t:"شقة",cat:"إيجار",title:"شقة مفروشة - الرياض",city:"الخرطوم",price:"250,000 جنيه / شهر",phone:"249914212487",img:"https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=800",desc:"مفروشة بالكامل، مكيفات، انترنت.",feat:1,mine:false},
 ];
-function renderCats(){
-document.getElementById("cats").innerHTML=cats.map(c=>`<button class="${c==cat?'on':''}" onclick="cat='${c}';run()">${c}</button>`).join("");
-}
-function toggleFav(id,e){e.stopPropagation();favs=favs.includes(id)?favs.filter(x=>x!=id):[...favs,id];localStorage.setItem("favs",JSON.stringify(favs));run();}
+function allAds(){return [...myAds,...base];}
+function renderCats(){document.getElementById("cats").innerHTML=cats.map(c=>`<button class="${c==cat?'on':''}" onclick="cat='${c}';run()">${c}</button>`).join("");}
 function run(){
 renderCats();
-let q=document.getElementById("q").value, city=document.getElementById("city").value, pr=document.getElementById("price").value, rn=document.getElementById("rent").value;
-let list=data.filter(d=>(cat=="الكل"||d.t==cat)&&(!city||d.city==city)&&(!rn||d.cat==rn)&&((d.title+d.city).includes(q))&&(!pr||(pr=="low"&&d.num<50&&d.num>0)||(pr=="mid"&&d.num>=50&&d.num<=90)||(pr=="high"&&d.num>90)||(d.cat=="إيجار"&&pr=="")));
+let q=document.getElementById("q").value, city=document.getElementById("city").value;
+let list=allAds().filter(d=>(cat=="الكل"||d.t==cat)&&(!city||d.city==city)&&((d.title+d.city).includes(q)));
 document.getElementById("grid").innerHTML=list.map(d=>`
-<div class="card" onclick="openModal(${d.id})">
+<div class="card" onclick="openModal(${d.id},${d.mine})">
 ${d.feat?'<span class="badge">⭐ مميز</span>':''}
-<button class="fav" onclick="toggleFav(${d.id},event)">${favs.includes(d.id)?'❤️':'🤍'}</button>
-<img src="${d.img}"><div class="b"><small>${d.t} • ${d.cat} • ${d.city}</small><h3>${d.title}</h3><div class="price">${d.price}</div><a class="btn" onclick="event.stopPropagation()" href="https://wa.me/249914212487?text=${encodeURIComponent("سلام عليكم، مهتم بالعرض: "+d.title+" - "+d.price)}">تواصل واتساب</a></div></div>`).join("")||"<p style='text-align:center;padding:20px'>مافي نتائج، جرب بحث تاني</p>";
+${d.mine?'<span class="mine">عرضك</span>':''}
+<img src="${d.img}"><div class="b"><small>${d.t} • ${d.cat} • ${d.city}</small><h3>${d.title}</h3><div class="price">${d.price}</div><a class="btn" onclick="event.stopPropagation()" href="https://wa.me/${d.phone}?text=${encodeURIComponent("سلام عليكم، مهتم بالعرض: "+d.title)}">تواصل واتساب</a></div></div>`).join("")||"<p style='text-align:center;padding:20px'>مافي نتائج</p>";
 }
-function openModal(id){
-let d=data.find(x=>x.id==id);
-document.getElementById("sheet").innerHTML=`<img src="${d.img}"><div class="b"><button class="close" onclick="closeModal()">✕</button><small>${d.t} • ${d.cat} • ${d.city}</small><h2>${d.title}</h2><div class="price" style="font-size:22px">${d.price}</div><p>${d.desc}</p><a class="btn" href="https://wa.me/249914212487?text=${encodeURIComponent("سلام عليكم، مهتم بالعرض: "+d.title)}">📱 احجز أو استفسر واتساب</a><p style="text-align:center;color:#888">رقم المعلن: 0914212487</p></div>`;
+function previewImg(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{tempImg=r.result;let p=document.getElementById("preview");p.src=tempImg;p.style.display="block";};r.readAsDataURL(f);}
+function openAdd(){document.getElementById("addModal").classList.add("open");}
+function closeModal(id){document.getElementById(id).classList.remove("open");}
+function saveAd(e){
+e.preventDefault();
+let phone=document.getElementById("f_phone").value.replace(/[^0-9]/g,"");if(phone.startsWith("0"))phone="249"+phone.slice(1);
+let ad={id:Date.now(),t:document.getElementById("f_t").value,cat:document.getElementById("f_cat").value,title:document.getElementById("f_title").value,city:document.getElementById("f_city").value,price:document.getElementById("f_price").value,phone:phone,desc:document.getElementById("f_desc").value||"تواصل للمزيد من التفاصيل",img:tempImg||"https://images.unsplash.com/photo-1568605114967-8130f3a36994?w=800",feat:0,mine:true};
+myAds.unshift(ad);localStorage.setItem("myAds",JSON.stringify(myAds));
+closeModal('addModal');e.target.reset();tempImg="";document.getElementById("preview").style.display="none";
+alert("✅ تم نشر عقارك! ظهر هسي في أول الموقع");run();window.scrollTo({top:0,behavior:"smooth"});
+}
+function openModal(id,isMine){
+let d=allAds().find(x=>x.id==id);
+document.getElementById("sheet").innerHTML=`<img src="${d.img}"><div class="b"><button class="close" onclick="closeModal('modal')">✕</button><small>${d.t} • ${d.cat} • ${d.city}</small><h2>${d.title}</h2><div class="price" style="font-size:22px">${d.price}</div><p>${d.desc}</p><a class="btn" href="https://wa.me/${d.phone}?text=${encodeURIComponent("سلام عليكم، مهتم بالعرض: "+d.title)}">📱 احجز أو استفسر واتساب</a>${d.mine?`<button class="del" onclick="deleteAd(${d.id})">🗑️ حذف عقاري</button>`:``}<p style="text-align:center;color:#888">رقم المعلن: 0${d.phone.slice(3)}</p></div>`;
 document.getElementById("modal").classList.add("open");
 }
-function closeModal(){document.getElementById("modal").classList.remove("open");}
+function deleteAd(id){if(!confirm("متأكد داير تحذف العقار ده؟"))return;myAds=myAds.filter(x=>x.id!=id);localStorage.setItem("myAds",JSON.stringify(myAds));closeModal('modal');run();}
 run();
 </script>
 </body>
