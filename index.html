@@ -19,8 +19,8 @@
     .card { border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; margin-top: 10px; background: #fcfdfb; }
     .tag { display: inline-block; background: #dcfce7; color: #166534; padding: 2px 8px; border-radius: 6px; font-size: .82rem; font-weight: bold; }
     .price { font-weight: bold; color: #14532d; margin: 6px 0; }
-    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    @media (max-width: 520px) { .grid2 { grid-template-columns: 1fr; } }
+     .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; } .grid2x { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    @media (max-width: 520px) {  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; } .grid2x { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
@@ -177,7 +177,7 @@ function viewAd(btn){
   let c=btn.closest('div');
   alert(c.innerText.slice(0,200));
 }
-</script><input type="file" id="imgInput" accept="image/*" style="display:none"><script>function fixSouqna(){document.body.addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;if(b.innerText.length>2){document.getElementById("imgInput").click();}})}fixSouqna();</script></body>
+</script><input type="file" id="imgInput" accept="image/*" style="display:none"><script>function fixSouqna(){document.body.addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;if(b.innerText.length>2){document.getElementById("imgInput").click();}})}fixSouqna();</script><script>function addItem(e){if(e)e.preventDefault();let t=document.getElementById('fTitle');let p=document.getElementById('fPrice');if(!t||!p)return;let v=t.value||'عرض جديد';let items=JSON.parse(localStorage.getItem('souqna_livestock_v1')||'[]');items.push({id:Date.now(),cat:'الضأن',title:v,age:'',area:'',price:p.value||'0',note:''});localStorage.setItem('souqna_livestock_v1',JSON.stringify(items));alert('OK - تم نشر العرض');location.reload();}function viewAd(i){alert('عرض رقم '+i);}window.addItem=addItem;</script></body>
 </html>
   <script>
     const KEY="souqna_livestock_v5",CART_KEY="souqna_livestock_cart_v5";
@@ -269,5 +269,5 @@ function viewAd(btn){
   let c=btn.closest('div');
   alert(c.innerText.slice(0,200));
 }
-</script><input type="file" id="imgInput" accept="image/*" style="display:none"><script>function fixSouqna(){document.body.addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;if(b.innerText.length>2){document.getElementById("imgInput").click();}})}fixSouqna();</script></body>
+</script><input type="file" id="imgInput" accept="image/*" style="display:none"><script>function fixSouqna(){document.body.addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;if(b.innerText.length>2){document.getElementById("imgInput").click();}})}fixSouqna();</script><script>function addItem(e){if(e)e.preventDefault();let t=document.getElementById('fTitle');let p=document.getElementById('fPrice');if(!t||!p)return;let v=t.value||'عرض جديد';let items=JSON.parse(localStorage.getItem('souqna_livestock_v1')||'[]');items.push({id:Date.now(),cat:'الضأن',title:v,age:'',area:'',price:p.value||'0',note:''});localStorage.setItem('souqna_livestock_v1',JSON.stringify(items));alert('OK - تم نشر العرض');location.reload();}function viewAd(i){alert('عرض رقم '+i);}window.addItem=addItem;</script></body>
 </html>
