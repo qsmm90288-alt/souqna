@@ -1,22 +1,88 @@
-<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>سوقنا</title><style>*{box-sizing:border-box}body{margin:0;font-family:system-ui;background:#f1f5f4}.top{background:#0b7a43;color:#fff;padding:22px 16px 30px;text-align:center;border-radius:0 0 24px 24px}.top button{background:#fff;color:#0b7a43;padding:12px 20px;border-radius:99px;border:0;font-weight:900}.filters{background:#fff;margin:-14px 14px 10px;padding:12px;border-radius:16px;display:grid;grid-template-columns:1fr 1fr;gap:8px}.filters input,.filters select{padding:12px;border:1px solid #ddd;border-radius:10px;width:100%}.cats{display:flex;gap:8px;overflow:auto;padding:8px 14px}.cats button{border:1px solid #0b7a43;background:#fff;color:#0b7a43;padding:9px 16px;border-radius:99px;font-weight:700}.cats button.on{background:#0b7a43;color:#fff}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:6px 14px}.card{background:#fff;border-radius:18px;overflow:hidden;box-shadow:0 2px 10px #0001;cursor:pointer}.card img{width:100%;height:160px;object-fit:cover}.b{padding:12px}.price{color:#0b7a43;font-weight:900}.btn{display:block;text-align:center;background:#25D366;color:#fff;padding:11px;border-radius:10px;text-decoration:none;font-weight:800;margin-top:10px}.add{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#111;color:#fff;padding:14px 22px;border-radius:99px;border:0;font-weight:900}.modal{position:fixed;inset:0;background:#0008;display:none;place-items:end center;z-index:20}.modal.open{display:grid}.sheet{background:#fff;width:100%;max-width:520px;border-radius:22px 22px 0 0;max-height:92vh;overflow:auto}.sheet img{width:100%;height:240px;object-fit:cover}.sheet .b{padding:16px}.close{float:left;border:0;background:#eee;width:34px;height:34px;border-radius:50%}form label{display:block;font-weight:700;margin:12px 0 6px}form input,form select,form textarea{width:100%;padding:12px;border:1px solid #ddd;border-radius:10px}footer{text-align:center;padding:20px;color:#888;padding-bottom:80px}@media(max-width:600px){.grid{grid-template-columns:1fr}}</style></head><body>
-<div class="top"><h1>🏠 سوقنا</h1><p>عقارات السودان - بيع • إيجار • أراضي</p><button onclick="openAdd()">+ أضف عقارك</button></div>
-<div class="filters"><input id="q" placeholder="ابحث..." oninput="run()"><select id="city" onchange="run()"><option value="">كل المدن</option><option>الخرطوم</option><option>أمدرمان</option><option>بحري</option><option>شرق النيل</option></select></div>
-<div class="cats" id="cats"></div><div class="grid" id="grid"></div>
-<div class="modal" id="modal" onclick="if(event.target==this)closeModal('modal')"><div class="sheet" id="sheet"></div></div>
-<div class="modal" id="addModal" onclick="if(event.target==this)closeModal('addModal')"><div class="sheet"><div class="b"><button class="close" onclick="closeModal('addModal')">X</button><h2>أضف عقارك</h2><p>املأ البيانات وحتتفتح واتساب برسالة جاهزة</p><form onsubmit="sendWA(event)"><label>نوع العقار</label><select id="f_t"><option>شقة</option><option>بيت</option><option>أرض</option><option>محل</option></select><label>بيع ولا إيجار؟</label><select id="f_cat"><option>بيع</option><option>إيجار</option></select><label>عنوان العقار</label><input id="f_title" required placeholder="مثال: شقة في المنشية"><label>المدينة</label><select id="f_city"><option>الخرطوم</option><option>أمدرمان</option><option>بحري</option><option>شرق النيل</option></select><label>السعر</label><input id="f_price" required placeholder="85,000,000 جنيه"><label>رقمك واتساب</label><input id="f_phone" required placeholder="0914212487"><label>وصف العقار</label><textarea id="f_desc" placeholder="كم غرفة؟ كم متر؟"></textarea><button class="btn" type="submit">إرسال عبر واتساب</button></form></div></div></div>
-<button class="add" onclick="openAdd()">أضف عقارك</button><footer>سوقنا © 2026 | واتساب 0914212487</footer>
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>سوقنا | المواشي والأعلاف والخدمات البيطرية</title>
+  <style>
+    body{font-family:system-ui,sans-serif;margin:0;background:#f4f7f4;color:#222}
+    header{background:#1b5e20;color:#fff;padding:18px;text-align:center}
+    .box{max-width:900px;margin:14px auto;background:#fff;padding:15px;border-radius:10px;border:1px solid #dce5dc}
+    .admin{background:#e8f5e9;text-align:center;font-size:14px}
+    input,select,textarea{width:100%;padding:9px;margin:6px 0 12px;border:1px solid #cbd5cb;border-radius:7px;box-sizing:border-box}
+    button,.btn{background:#1b5e20;color:#fff;border:none;padding:9px 13px;border-radius:7px;cursor:pointer;text-decoration:none;display:inline-block;font-weight:bold;margin:3px}
+    .wa{background:#25D366}
+    .sec{background:#eef3ee;color:#1b5e20}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+    .card{border:1px solid #dce5dc;border-radius:9px;padding:12px;background:#fff}
+    footer{text-align:center;padding:16px;font-size:13px;color:#555}
+  </style>
+</head>
+<body>
+<header>
+  <h2>🐑🌿 منصة سوقنا</h2>
+  <div>النشر مجاني — العمولة 2% بعد البيع فقط</div>
+</header>
+<div class="box admin">
+  الإدارة: قسم السيد محمد النعيم | بنكك: 2029692 | أوكاش: 0920693 | واتساب الإدارة: 0914212487
+</div>
+<div class="box">
+  <h3>📋 العروض المتاحة</h3>
+  <input id="q" oninput="draw()" placeholder="ابحث بالنوع أو المنطقة (مواشي، أعلاف، بيطرة، العسيلات)...">
+  <div>
+    <button class="sec" onclick="setCat('all')">الكل</button>
+    <button class="sec" onclick="setCat('مواشي')">مواشي</button>
+    <button class="sec" onclick="setCat('أعلاف')">أعلاف</button>
+    <button class="sec" onclick="setCat('بيطرة')">بيطرة</button>
+  </div>
+  <div id="list" class="grid" style="margin-top:12px"></div>
+</div>
+<div class="box">
+  <h3>➕ انشر عرضك مجاناً</h3>
+  <form onsubmit="addItem(event)">
+    <label>العنوان</label><input id="t" required placeholder="مثال: ضأن حمري">
+    <label>القسم</label>
+    <select id="c"><option>مواشي</option><option>أعلاف</option><option>بيطرة</option><option>أخرى</option></select>
+    <label>المدينة / المنطقة</label><input id="m" required placeholder="مثال: شرق النيل">
+    <label>السعر</label><input id="p" required placeholder="مثال: قابل للتفاوض">
+    <label>رقم واتساب البائع</label><input id="ph" required placeholder="مثال: 0912345678">
+    <label>تفاصيل</label><textarea id="d" rows="2"></textarea>
+    <button type="submit">نشر العرض</button>
+  </form>
+</div>
+<div class="box">
+  <h3>💰 دفع العمولة (2% بعد البيع)</h3>
+  <p>احسب 2% من قيمة البيع وحوّلها عبر بنكك (2029692) أو أوكاش (0920693) باسم قسم السيد محمد النعيم، ثم أرسل إشعاراً على واتساب الإدارة (0914212487).</p>
+</div>
+<footer>تنبيه: التواصل مباشر بين البائع والمشتري، ويُرجى معاينة المعروض قبل الاتفاق.</footer>
 <script>
-let cat="الكل";const cats=["الكل","شقة","بيت","أرض","محل"];
-const data=[
-{t:"شقة",cat:"بيع",title:"شقة فاخرة - المنشية",city:"الخرطوم",price:"120,000,000 جنيه",phone:"249914212487",img:"https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=800",desc:"شقة 3 غرف، صالة كبيرة."},
-{t:"بيت",cat:"بيع",title:"بيت - الثورة",city:"أمدرمان",price:"85,000,000 جنيه",phone:"249914212487",img:"https://images.unsplash.com/photo-1568605114967-8130f3a36994?w=800",desc:"بيت 400 متر، 4 غرف."},
-{t:"أرض",cat:"بيع",title:"أرض - كافوري",city:"بحري",price:"45,000,000 جنيه",phone:"249914212487",img:"https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=800",desc:"أرض 500 متر، شهادة بحث."},
-{t:"شقة",cat:"إيجار",title:"شقة مفروشة - الرياض",city:"الخرطوم",price:"250,000 جنيه / شهر",phone:"249914212487",img:"https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=800",desc:"مفروشة بالكامل."}
+const URL_SITE="https://qsmm90288-alt.github.io/souqna/";
+let cat="all";
+const def=[
+  {t:"ضأن حمري سمان",c:"مواشي",m:"شرق النيل",p:"قابل للتفاوض",ph:"0914212487",d:"معاينة متاحة"},
+  {t:"برسيم وأعلاف",c:"أعلاف",m:"الكاملين",p:"حسب الكمية",ph:"0914212487",d:"جودة عالية"},
+  {t:"خدمات بيطرية",c:"بيطرة",m:"العسيلات",p:"حسب الحالة",ph:"0914212487",d:"علاج وتطعيم"}
 ];
-function run(){document.getElementById("cats").innerHTML=cats.map(c=>`<button class="${c==cat?'on':''}" onclick="cat='${c}';run()">${c}</button>`).join("");let q=document.getElementById("q").value,city=document.getElementById("city").value;let list=data.filter(d=>(cat=="الكل"||d.t==cat)&&(!city||d.city==city)&&((d.title+d.city).includes(q)));document.getElementById("grid").innerHTML=list.map((d,i)=>`<div class="card" onclick="openModal(${i})"><img src="${d.img}"><div class="b"><small>${d.t} - ${d.cat} - ${d.city}</small><h3>${d.title}</h3><div class="price">${d.price}</div><a class="btn" onclick="event.stopPropagation()" href="https://wa.me/${d.phone}?text=${encodeURIComponent("مهتم بالعرض: "+d.title)}">تواصل واتساب</a></div></div>`).join("")||"<p style='text-align:center'>مافي نتائج</p>";}
-function openAdd(){document.getElementById("addModal").classList.add("open");}
-function closeModal(id){document.getElementById(id).classList.remove("open");}
-function openModal(i){let d=data[i];document.getElementById("sheet").innerHTML=`<img src="${d.img}"><div class="b"><button class="close" onclick="closeModal('modal')">X</button><h2>${d.title}</h2><div class="price">${d.price}</div><p>${d.desc}</p><a class="btn" href="https://wa.me/${d.phone}?text=${encodeURIComponent("مهتم بالعرض: "+d.title)}">احجز واتساب</a></div>`;document.getElementById("modal").classList.add("open");}
-function sendWA(e){e.preventDefault();let msg=`سلام عليكم، داير أعرض عقاري:%0Aالنوع: ${document.getElementById("f_t").value} - ${document.getElementById("f_cat").value}%0Aالعنوان: ${document.getElementById("f_title").value}%0Aالمدينة: ${document.getElementById("f_city").value}%0Aالسعر: ${document.getElementById("f_price").value}%0Aرقمي: ${document.getElementById("f_phone").value}%0Aالوصف: ${document.getElementById("f_desc").value}`;window.open(`https://wa.me/249914212487?text=${msg}`,"_blank");closeModal('addModal');e.target.reset();alert("اتفتحت واتساب، اضغط إرسال");}
-run();
-</script></body></html>
+const fmt=n=>{let x=String(n).replace(/\D/g,"");if(x.startsWith("0"))return"249"+x.slice(1);return x.startsWith("249")?x:"249"+x;};
+const load=()=>JSON.parse(localStorage.getItem("souqna_data")||JSON.stringify(def));
+const save=a=>localStorage.setItem("souqna_data",JSON.stringify(a));
+function setCat(x){cat=x;draw();}
+function addItem(e){
+  e.preventDefault();
+  const a=load();
+  a.unshift({t:t.value.trim(),c:c.value,m:m.value.trim(),p:p.value.trim(),ph:ph.value.trim(),d:d.value.trim()});
+  save(a);e.target.reset();draw();
+}
+function shareItem(t,c,m,p){
+  const msg=`🐑🌿 عرض على منصة سوقنا\nالعرض: ${t}\nالقسم: ${c}\nالموقع: ${m}\nالسعر: ${p}\nالرابط: ${URL_SITE}`;
+  window.open("https://wa.me/?text="+encodeURIComponent(msg),"_blank");
+}
+function draw(){
+  const s=q.value.toLowerCase().trim();
+  const items=load().filter(i=>(cat==="all"||i.c===cat)&&(`${i.t} ${i.c} ${i.m} ${i.p} ${i.d}`.toLowerCase().includes(s)));
+  list.innerHTML=items.map(i=>`<div class="card"><b>${i.c}</b> — ${i.m}<h4>${i.t}</h4><p>${i.d||""}</p><div>💰 ${i.p}</div><a class="btn wa" target="_blank" href="https://wa.me/${fmt(i.ph)}">واتساب البائع</a><button class="btn sec" onclick="shareItem('${i.t.replace(/'/g,"")}','${i.c}','${i.m.replace(/'/g,"")}','${i.p.replace(/'/g,"")}')">مشاركة</button></div>`).join("")||"<p>لا توجد عروض مطابقة.</p>";
+}
+draw();
+</script>
+</body>
+</html>
