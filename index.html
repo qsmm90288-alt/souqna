@@ -3,380 +3,174 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>سوقنا — منصة المنتجات والخدمات</title>
+  <title>سوقنا للمواشي</title>
   <style>
-    :root {
-      --bg: #f4f6f8;
-      --surface: #ffffff;
-      --text: #16202a;
-      --muted: #5c6b7a;
-      --primary: #0f766e;
-      --primary-dark: #115e59;
-      --accent: #d97706;
-      --border: #dce3ea;
-      --radius: 12px;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: system-ui, -apple-system, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.55;
-      padding: 14px;
-    }
-    .app { max-width: 820px; margin: 0 auto; }
-    .topbar {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 16px;
-      margin-bottom: 12px;
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-    }
-    .brand h1 { font-size: 1.35rem; color: var(--primary); }
-    .brand p { font-size: 0.88rem; color: var(--muted); }
-    .cart-pill {
-      background: #ecfdf5;
-      color: var(--primary-dark);
-      border: 1px solid #99f6e4;
-      padding: 8px 14px;
-      border-radius: 999px;
-      font-size: 0.9rem;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .controls {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 12px;
-      margin-bottom: 12px;
-      display: grid;
-      gap: 10px;
-    }
-    input, select, textarea {
-      width: 100%;
-      padding: 10px 12px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      font-size: 0.95rem;
-      font-family: inherit;
-      background: #fff;
-    }
-    .cats {
-      display: flex;
-      gap: 8px;
-      overflow-x: auto;
-      padding-bottom: 4px;
-    }
-    .cat-btn {
-      border: 1px solid var(--border);
-      background: var(--bg);
-      color: var(--text);
-      padding: 6px 12px;
-      border-radius: 999px;
-      font-size: 0.85rem;
-      white-space: nowrap;
-      cursor: pointer;
-    }
-    .cat-btn.active {
-      background: var(--primary);
-      color: #fff;
-      border-color: var(--primary);
-    }
-    .grid {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 12px;
-      margin-bottom: 16px;
-    }
-    @media (min-width: 640px) {
-      .grid { grid-template-columns: repeat(2, 1fr); }
-    }
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 10px;
-    }
-    .badge {
-      display: inline-block;
-      font-size: 0.76rem;
-      background: #f1f5f9;
-      color: var(--muted);
-      padding: 2px 8px;
-      border-radius: 6px;
-      margin-bottom: 6px;
-    }
-    .card h2 { font-size: 1.05rem; margin-bottom: 4px; }
-    .card p { font-size: 0.88rem; color: var(--muted); }
-    .price { font-weight: 700; color: var(--accent); font-size: 1rem; }
-    .row { display: flex; gap: 8px; align-items: center; }
-    .btn {
-      border: none;
-      border-radius: 8px;
-      padding: 9px 13px;
-      font-size: 0.88rem;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .btn-primary { background: var(--primary); color: #fff; flex: 1; }
-    .btn-primary:hover { background: var(--primary-dark); }
-    .btn-light { background: var(--bg); color: var(--text); border: 1px solid var(--border); }
-    .panel {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 16px;
-      margin-bottom: 14px;
-    }
-    .panel h3 { font-size: 1.05rem; margin-bottom: 10px; }
-    .form-grid { display: grid; gap: 10px; }
-    .cart-item {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 8px 0;
-      border-bottom: 1px solid var(--border);
-      font-size: 0.9rem;
-    }
-    .hidden { display: none; }
+    * { box-sizing: border-box; font-family: Tahoma, Arial, sans-serif; }
+    body { margin: 0; background: #f4f7f5; color: #1b241e; padding: 14px; }
+    .box { max-width: 720px; margin: 0 auto 14px; background: #fff; border-radius: 12px; padding: 14px; box-shadow: 0 2px 8px rgba(0,0,0,.06); }
+    .top { background: #14532d; color: #fff; }
+    .top h1 { margin: 0 0 6px; font-size: 1.35rem; }
+    .top a { color: #fde68a; text-decoration: none; font-weight: bold; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    button, input, select { padding: 9px 12px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: .95rem; }
+    button { background: #15803d; color: #fff; border: none; cursor: pointer; font-weight: bold; }
+    button.sec { background: #e2e8f0; color: #0f172a; }
+    button.active { outline: 2px solid #0f172a; }
+    .card { border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; margin-top: 10px; background: #fcfdfb; }
+    .tag { display: inline-block; background: #dcfce7; color: #166534; padding: 2px 8px; border-radius: 6px; font-size: .82rem; font-weight: bold; }
+    .price { font-weight: bold; color: #14532d; margin: 6px 0; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    @media (max-width: 520px) { .grid2 { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
-  <div class="app">
-    <header class="topbar">
-      <div class="brand">
-        <h1>سوقنا</h1>
-<div style="margin-top:6px;font-size:.9rem;">الإدارة: <a href="tel:0914212487" style="color:#fff;text-decoration:underline;">0914212487</a> | <a href="https://wa.me/249914212487" target="_blank" style="color:#fde68a;text-decoration:none;">واتساب</a></div>
-        <p>عرض المنتجات والخدمات المحلية وطلبها بسهولة</p>
-      </div>
-      <button class="cart-pill" id="toggleCartBtn">السلة (<span id="cartCount">0</span>)</button>
-    </header>
+  <div class="box top">
+    <h1>سوقنا للمواشي</h1>
+    <div>بيع وشراء المواشي فقط (الضأن • الماعز • الأبقار • الإبل)</div>
+    <div style="margin-top:8px;">
+      الإدارة: <a href="tel:0914212487">0914212487</a> |
+      <a href="https://wa.me/249914212487" target="_blank">واتساب الإدارة</a>
+    </div>
+    <div class="row">
+      <button class="sec" onclick="toggleCart()">قائمة الطلب (<span id="cartCount">0</span>)</button>
+    </div>
+  </div>
 
-    <section class="panel hidden" id="cartPanel">
-      <h3>سلة الطلبات</h3>
-      <div id="cartItems"></div>
-      <div class="row" style="margin-top:12px;">
-        <button class="btn btn-primary" id="sendOrderBtn">إرسال الطلب عبر واتساب</button>
-        <button class="btn btn-light" id="clearCartBtn">تفريغ</button>
-      </div>
-    </section>
+  <div class="box">
+    <input id="searchInput" type="text" placeholder="ابحث عن ضأن، ماعز، بقرة، إبل أو منطقة..." style="width:100%;" oninput="render()" />
+    <div class="row" id="cats">
+      <button class="active" onclick="setCat('الكل', this)">الكل</button>
+      <button class="sec" onclick="setCat('الضأن', this)">الضأن</button>
+      <button class="sec" onclick="setCat('الماعز', this)">الماعز</button>
+      <button class="sec" onclick="setCat('الأبقار', this)">الأبقار</button>
+      <button class="sec" onclick="setCat('الإبل', this)">الإبل</button>
+    </div>
+  </div>
 
-    <section class="controls">
-      <input type="search" id="searchInput" placeholder="ابحث عن منتج أو خدمة..." />
-      <div class="cats" id="categoryBar"></div>
-    </section>
+  <div class="box" id="cartBox" style="display:none;">
+    <h3 style="margin-top:0;">قائمة الطلب</h3>
+    <div id="cartItems"></div>
+    <div class="row">
+      <button onclick="sendWhatsApp()">إرسال الطلب عبر واتساب الإدارة</button>
+      <button class="sec" onclick="clearCart()">تفريغ القائمة</button>
+    </div>
+  </div>
 
-    <main class="grid" id="itemsGrid"></main>
+  <div class="box">
+    <h3 style="margin-top:0;">عروض المواشي (<span id="listCount">0</span>)</h3>
+    <div id="list"></div>
+  </div>
 
-    <section class="panel">
-      <h3>إضافة منتج أو خدمة جديدة</h3>
-      <form class="form-grid" id="addItemForm">
-        <input type="text" id="itemTitle" placeholder="اسم المنتج أو الخدمة" required />
-        <select id="itemCategory">
-          <option value="زراعة ومواشي">زراعة ومواشي</option>
-          <option value="مواد غذائية">مواد غذائية</option>
-          <option value="خدمات">خدمات</option>
+  <div class="box">
+    <h3 style="margin-top:0;">إضافة عرض مواشي جديد</h3>
+    <form onsubmit="addItem(event)">
+      <div class="grid2">
+        <select id="fCat" required>
+          <option value="الضأن">الضأن</option>
+          <option value="الماعز">الماعز</option>
+          <option value="الأبقار">الأبقار</option>
+          <option value="الإبل">الإبل</option>
         </select>
-        <input type="text" id="itemPrice" placeholder="السعر (مثال: 15,000 أو حسب الاتفاق)" required />
-        <textarea id="itemDesc" rows="2" placeholder="وصف مختصر للمنتج أو الخدمة"></textarea>
-        <button class="btn btn-primary" type="submit">نشر في سوقنا</button>
-      </form>
-    </section>
+        <input id="fTitle" type="text" placeholder="عنوان العرض (مثال: خروف حري / بقرة لباني)" required />
+        <input id="fAge" type="text" placeholder="العمر (مثال: سنة / جذع)" />
+        <input id="fArea" type="text" placeholder="المنطقة / السوق" />
+        <input id="fPrice" type="text" placeholder="السعر" required />
+        <input id="fNote" type="text" placeholder="ملاحظات إضافية" />
+      </div>
+      <div class="row">
+        <button type="submit">نشر العرض</button>
+      </div>
+    </form>
   </div>
 
   <script>
-    const STORAGE_KEY = "souqna_items_v1";
-    const CATEGORIES = ["الكل", "زراعة ومواشي", "مواد غذائية", "خدمات"];
-
-    const defaultItems = [
-      {
-        id: 1,
-        title: "شتلات فواكه وخضار منزلية",
-        category: "زراعة ومواشي",
-        price: "حسب الكمية",
-        desc: "شتلات مختارة للزراعة المنزلية والحدائق الصغيرة."
-      },
-      {
-        id: 2,
-        title: "أعلاف ومكملات محلية",
-        category: "زراعة ومواشي",
-        price: "حسب الوزن",
-        desc: "خلطات وتجهيزات مناسبة للتربية المنزلية والمزارع."
-      },
-      {
-        id: 3,
-        title: "منتجات غذائية وحرفية",
-        category: "مواد غذائية",
-        price: "متاح الآن",
-        desc: "منتجات محلية محضّرة بعناية وجودة عالية."
-      },
-      {
-        id: 4,
-        title: "صيانة وتركيبات فنية",
-        category: "خدمات",
-        price: "حسب المعاينة",
-        desc: "متابعة وصيانة بسيطة وعملية للمنازل والمنشآت."
-      }
+    const KEY = "souqna_livestock_v1";
+    const CART_KEY = "souqna_livestock_cart_v1";
+    const defaults = [
+      { id: 1, cat: "الضأن", title: "ضأن محلي سليم", age: "جذع", area: "شرق النيل", price: "حسب الاتفاق", note: "رعي طبيعي وصحة ممتازة" },
+      { id: 2, cat: "الماعز", title: "ماعز بلدي منتج", age: "سنة ونصف", area: "العسيلات", price: "حسب الاتفاق", note: "مناسب للتربية أو الذبح" },
+      { id: 3, cat: "الأبقار", title: "عجل / بقرة للمزرعة", age: "سنتان", area: "شرق النيل", price: "حسب الاتفاق", note: "حالة جيدة ومطعم" },
+      { id: 4, cat: "الإبل", title: "قعود / ناقة طيبة", age: "ثلاث سنوات", area: "البادية", price: "حسب الاتفاق", note: "تواصل مع الإدارة للتفاصيل" }
     ];
+    let items = JSON.parse(localStorage.getItem(KEY) || "null") || defaults;
+    let cart = JSON.parse(localStorage.getItem(CART_KEY) || "[]");
+    let activeCat = "الكل";
 
-    let items = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null") || defaultItems;
-    let activeCategory = "الكل";
-    let searchQuery = "";
-    let cart = [];
-
-    const itemsGrid = document.getElementById("itemsGrid");
-    const categoryBar = document.getElementById("categoryBar");
-    const searchInput = document.getElementById("searchInput");
-    const cartCount = document.getElementById("cartCount");
-    const cartPanel = document.getElementById("cartPanel");
-    const cartItems = document.getElementById("cartItems");
-
-    function saveItems() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    function save() {
+      localStorage.setItem(KEY, JSON.stringify(items));
+      localStorage.setItem(CART_KEY, JSON.stringify(cart));
     }
-
-    function renderCategories() {
-      categoryBar.innerHTML = "";
-      CATEGORIES.forEach((cat) => {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "cat-btn" + (cat === activeCategory ? " active" : "");
-        btn.textContent = cat;
-        btn.onclick = () => {
-          activeCategory = cat;
-          renderCategories();
-          renderItems();
-        };
-        categoryBar.appendChild(btn);
+    function setCat(cat, btn) {
+      activeCat = cat;
+      document.querySelectorAll("#cats button").forEach(b => {
+        b.className = "sec";
       });
+      btn.className = "active";
+      render();
     }
-
-    function renderItems() {
-      const q = searchQuery.trim().toLowerCase();
-      const filtered = items.filter((item) => {
-        const matchCat = activeCategory === "الكل" || item.category === activeCategory;
-        const matchText =
-          !q ||
-          item.title.toLowerCase().includes(q) ||
-          item.desc.toLowerCase().includes(q) ||
-          item.category.toLowerCase().includes(q);
-        return matchCat && matchText;
+    function render() {
+      const q = (document.getElementById("searchInput").value || "").trim().toLowerCase();
+      const filtered = items.filter(x => {
+        const okCat = activeCat === "الكل" || x.cat === activeCat;
+        const text = `${x.cat} ${x.title} ${x.age} ${x.area} ${x.note}`.toLowerCase();
+        return okCat && (!q || text.includes(q));
       });
-
-      itemsGrid.innerHTML = "";
-      if (!filtered.length) {
-        itemsGrid.innerHTML = '<div class="panel"><p>لا توجد عناصر مطابقة للبحث الحالي.</p></div>';
-        return;
-      }
-
-      filtered.forEach((item) => {
-        const card = document.createElement("article");
-        card.className = "card";
-        card.innerHTML = `
-          <div>
-            <span class="badge">${item.category}</span>
-            <h2>${item.title}</h2>
-            <p>${item.desc || ""}</p>
+      document.getElementById("listCount").textContent = filtered.length;
+      document.getElementById("cartCount").textContent = cart.length;
+      const list = document.getElementById("list");
+      list.innerHTML = filtered.length ? filtered.map(x => `
+        <div class="card">
+          <span class="tag">${x.cat}</span>
+          <h4 style="margin:6px 0 4px;">${x.title}</h4>
+          <div style="font-size:.9rem;color:#475569;">${[x.age, x.area, x.note].filter(Boolean).join(" • ")}</div>
+          <div class="price">${x.price}</div>
+          <div class="row">
+            <button onclick="addCart(${x.id})">أضف للطلب</button>
+            <button class="sec" onclick="delItem(${x.id})">حذف</button>
           </div>
-          <div>
-            <div class="price" style="margin-bottom:8px;">${item.price}</div>
-            <div class="row">
-              <button class="btn btn-primary" onclick="addToCart(${item.id})">أضف للسلة</button>
-              <button class="btn btn-light" onclick="removeItem(${item.id})">حذف</button>
-            </div>
-          </div>
-        `;
-        itemsGrid.appendChild(card);
-      });
+        </div>
+      `).join("") : "<p>لا توجد عروض مطابقة.</p>";
+
+      document.getElementById("cartItems").innerHTML = cart.length
+        ? cart.map((c, i) => `<div style="padding:4px 0;">${i + 1}. ${c.cat} - ${c.title} (${c.price})</div>`).join("")
+        : "<p>القائمة فارغة.</p>";
     }
-
-    window.addToCart = function (id) {
-      const found = items.find((i) => i.id === id);
-      if (!found) return;
-      const existing = cart.find((c) => c.id === id);
-      if (existing) existing.qty += 1;
-      else cart.push({ id: found.id, title: found.title, price: found.price, qty: 1 });
-      renderCart();
-    };
-
-    window.removeItem = function (id) {
-      items = items.filter((i) => i.id !== id);
-      saveItems();
-      renderItems();
-    };
-
-    function renderCart() {
-      const totalQty = cart.reduce((sum, c) => sum + c.qty, 0);
-      cartCount.textContent = totalQty;
-      if (!cart.length) {
-        cartItems.innerHTML = "<p>السلة فارغة حالياً.</p>";
-        return;
-      }
-      cartItems.innerHTML = cart
-        .map(
-          (c) => `
-          <div class="cart-item">
-            <span>${c.title} × ${c.qty}</span>
-            <strong>${c.price}</strong>
-          </div>`
-        )
-        .join("");
+    function addCart(id) {
+      const item = items.find(x => x.id === id);
+      if (item) { cart.push(item); save(); render(); }
     }
-
-    document.getElementById("toggleCartBtn").onclick = () => {
-      cartPanel.classList.toggle("hidden");
-    };
-
-    document.getElementById("clearCartBtn").onclick = () => {
-      cart = [];
-      renderCart();
-    };
-
-    document.getElementById("sendOrderBtn").onclick = () => {
-      if (!cart.length) return;
-      const lines = cart.map((c) => `- ${c.title} (الكمية: ${c.qty}) — ${c.price}`).join("\n");
-      const text = encodeURIComponent("مرحباً، أود طلب العناصر التالية من سوقنا:\n" + lines);
-      window.open("https://wa.me/249914212487?text=" + text, "_blank");
-    };
-
-    document.getElementById("addItemForm").onsubmit = (e) => {
+    function clearCart() { cart = []; save(); render(); }
+    function toggleCart() {
+      const el = document.getElementById("cartBox");
+      el.style.display = el.style.display === "none" ? "block" : "none";
+    }
+    function sendWhatsApp() {
+      if (!cart.length) return alert("القائمة فارغة");
+      const lines = cart.map((c, i) => `${i + 1}) [${c.cat}] ${c.title} - السعر: ${c.price}`);
+      const msg = encodeURIComponent("طلب مواشي من سوقنا:\n" + lines.join("\n"));
+      window.open("https://wa.me/249914212487?text=" + msg, "_blank");
+    }
+    function addItem(e) {
       e.preventDefault();
-      const title = document.getElementById("itemTitle").value.trim();
-      const category = document.getElementById("itemCategory").value;
-      const price = document.getElementById("itemPrice").value.trim();
-      const desc = document.getElementById("itemDesc").value.trim();
-      if (!title || !price) return;
-
       items.unshift({
         id: Date.now(),
-        title,
-        category,
-        price,
-        desc
+        cat: document.getElementById("fCat").value,
+        title: document.getElementById("fTitle").value.trim(),
+        age: document.getElementById("fAge").value.trim(),
+        area: document.getElementById("fArea").value.trim(),
+        price: document.getElementById("fPrice").value.trim(),
+        note: document.getElementById("fNote").value.trim()
       });
-      saveItems();
-      renderItems();
+      save();
       e.target.reset();
-    };
-
-    searchInput.oninput = (e) => {
-      searchQuery = e.target.value;
-      renderItems();
-    };
-
-    renderCategories();
-    renderItems();
-    renderCart();
+      render();
+    }
+    function delItem(id) {
+      items = items.filter(x => x.id !== id);
+      save();
+      render();
+    }
+    render();
   </script>
 </body>
 </html>
