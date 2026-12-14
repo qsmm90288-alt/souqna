@@ -172,7 +172,12 @@
     }
     render();
   </script>
-</body>
+<script>
+function showOffer(btn){
+  let c=btn.closest('div');
+  alert(c.innerText.slice(0,200));
+}
+</script><input type="file" id="imgInput" accept="image/*" style="display:none"><script>function fixSouqna(){document.body.addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;if(b.innerText.length>2){document.getElementById("imgInput").click();}})}fixSouqna();</script></body>
 </html>
   <script>
     const KEY="souqna_livestock_v5",CART_KEY="souqna_livestock_cart_v5";
@@ -259,5 +264,10 @@
     function delItem(id){items=items.filter(x=>x.id!==id);save();render()}
     render();
   </script>
-</body>
+<script>
+function showOffer(btn){
+  let c=btn.closest('div');
+  alert(c.innerText.slice(0,200));
+}
+</script><input type="file" id="imgInput" accept="image/*" style="display:none"><script>function fixSouqna(){document.body.addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;if(b.innerText.length>2){document.getElementById("imgInput").click();}})}fixSouqna();</script></body>
 </html>
