@@ -174,3 +174,90 @@
   </script>
 </body>
 </html>
+  <script>
+    const KEY="souqna_livestock_v5",CART_KEY="souqna_livestock_cart_v5";
+    let pendingImg="";
+    const defaults=[
+      {id:1,cat:"الضأن",title:"ضأن محلي سليم",age:"جذع",area:"شرق النيل",price:"حسب الاتفاق",phone:"0914212487",note:"رعي طبيعي",img:""},
+      {id:2,cat:"الماعز",title:"ماعز بلدي منتج",age:"سنة ونصف",area:"العسيلات",price:"حسب الاتفاق",phone:"0914212487",note:"صحة ممتازة",img:""},
+      {id:3,cat:"الأبقار",title:"عجل / بقرة للمزرعة",age:"سنتان",area:"شرق النيل",price:"حسب الاتفاق",phone:"0914212487",note:"حالة جيدة",img:""},
+      {id:4,cat:"الإبل",title:"قعود / ناقة طيبة",age:"ثلاث سنوات",area:"البادية",price:"حسب الاتفاق",phone:"0914212487",note:"تواصل للتفاصيل",img:""}
+    ];
+    let items=JSON.parse(localStorage.getItem(KEY))||defaults;
+    let cart=JSON.parse(localStorage.getItem(CART_KEY))||[];
+    let activeCat="الكل";
+    function normWa(num){
+      let d=(num||"").replace(/\D/g,"");
+      if(!d)return "";
+      if(d.startsWith("00"))d=d.slice(2);
+      if(d.startsWith("0")&&d.length===10)d="249"+d.slice(1);
+      return d;
+    }
+    function handleFile(input){
+      const file=input.files&&input.files[0];
+      if(!file){pendingImg="";return}
+      const r=new FileReader();
+      r.onload=()=>{
+        const img=new Image();
+        img.onload=()=>{
+          const c=document.createElement("canvas"),maxW=700,sc=img.width>maxW?maxW/img.width:1;
+          c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);
+          c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+          pendingImg=c.toDataURL("image/jpeg",0.72);
+        };
+        img.src=r.result;
+      };
+      r.readAsDataURL(file);
+    }
+    function save(){
+      try{localStorage.setItem(KEY,JSON.stringify(items));localStorage.setItem(CART_KEY,JSON.stringify(cart))}
+      catch(e){alert("حجم الصورة كبير للتخزين المحلي، اختر صورة أصغر.")}
+    }
+    function setCat(cat,btn){
+      activeCat=cat;
+      document.querySelectorAll("#cats button").forEach(b=>b.className="sec");
+      btn.className="active";
+      render();
+    }
+    function render(){
+      const q=(document.getElementById("searchInput").value||"").trim().toLowerCase();
+      const filtered=items.filter(x=>{
+        const okCat=activeCat==="الكل"||x.cat===activeCat;
+        const text=`${x.cat} ${x.title} ${x.age} ${x.area} ${x.phone||""} ${x.note}`.toLowerCase();
+        return okCat&&(!q||text.includes(q));
+      });
+      document.getElementById("listCount").textContent=filtered.length;
+      document.getElementById("cartCount").textContent=cart.length;
+      document.getElementById("list").innerHTML=filtered.length?filtered.map(x=>{
+        const wa=normWa(x.phone);
+        const waBtn=wa?`<a class="btn wa-seller" href="https://wa.me/${wa}?text=${encodeURIComponent("استفسار عن عرض المواشي: "+x.title)}" target="_blank">واتساب البائع</a>`:"";
+        const imgTag=x.img?`<img class="card-img" src="${x.img}" alt="${x.title}" />`:"";
+        const phoneTxt=x.phone?` • واتساب: ${x.phone}`:"";
+        return `<div class="card">${imgTag}<span class="tag">${x.cat}</span><h4 style="margin:6px 0 4px;">${x.title}</h4><div style="font-size:.9rem;color:#475569;">${[x.age,x.area,x.note].filter(Boolean).join(" • ")}${phoneTxt}</div><div class="price">${x.price}</div><div class="row"><button onclick="addCart(${x.id})">أضف للطلب</button>${waBtn}<button class="sec" onclick="delItem(${x.id})">حذف</button></div></div>`;
+      }).join(""):"<p>لا توجد عروض مطابقة.</p>";
+      document.getElementById("cartItems").innerHTML=cart.length?cart.map((c,i)=>`<div style="padding:4px 0;">${i+1}. ${c.cat} - ${c.title} (${c.price})</div>`).join(""):"<p>القائمة فارغة.</p>";
+    }
+    function addCart(id){const item=items.find(x=>x.id===id);if(item){cart.push(item);save();render()}}
+    function clearCart(){cart=[];save();render()}
+    function toggleCart(){const el=document.getElementById("cartBox");el.style.display=el.style.display==="none"?"block":"none"}
+    function sendWhatsApp(){
+      if(!cart.length)return alert("القائمة فارغة");
+      const lines=cart.map((c,i)=>`${i+1}) [${c.cat}] ${c.title} - السعر: ${c.price}${c.phone?" - البائع: "+c.phone:""}`);
+      window.open("https://wa.me/249914212487?text="+encodeURIComponent("طلب مواشي من سوقنا:\n"+lines.join("\n")),"_blank");
+    }
+    function addItem(e){
+      e.preventDefault();
+      items.unshift({
+        id:Date.now(),cat:document.getElementById("fCat").value,
+        title:document.getElementById("fTitle").value.trim(),age:document.getElementById("fAge").value.trim(),
+        area:document.getElementById("fArea").value.trim(),price:document.getElementById("fPrice").value.trim(),
+        phone:document.getElementById("fPhone").value.trim(),note:document.getElementById("fNote").value.trim(),
+        img:pendingImg
+      });
+      pendingImg="";save();e.target.reset();render();
+    }
+    function delItem(id){items=items.filter(x=>x.id!==id);save();render()}
+    render();
+  </script>
+</body>
+</html>
