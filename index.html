@@ -119,7 +119,7 @@
       document.getElementById("cartCount").textContent = cart.length;
       const list = document.getElementById("list");
       list.innerHTML = filtered.length ? filtered.map(x => `
-        <div class="card">
+        <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;">
           <span class="tag">${x.cat}</span>
           <h4 style="margin:6px 0 4px;">${x.title}</h4>
           <div style="font-size:.9rem;color:#475569;">${[x.age, x.area, x.note].filter(Boolean).join(" • ")}</div>
@@ -233,7 +233,7 @@
         const waBtn=wa?`<a class="btn wa-seller" href="https://wa.me/${wa}?text=${encodeURIComponent("استفسار عن عرض المواشي: "+x.title)}" target="_blank">واتساب البائع</a>`:"";
         const imgTag=x.img?`<img class="card-img" src="${x.img}" alt="${x.title}" />`:"";
         const phoneTxt=x.phone?` • واتساب: ${x.phone}`:"";
-        return `<div class="card">${imgTag}<span class="tag">${x.cat}</span><h4 style="margin:6px 0 4px;">${x.title}</h4><div style="font-size:.9rem;color:#475569;">${[x.age,x.area,x.note].filter(Boolean).join(" • ")}${phoneTxt}</div><div class="price">${x.price}</div><div class="row"><button onclick="addCart(${x.id})">أضف للطلب</button>${waBtn}<button class="sec" onclick="delItem(${x.id})">حذف</button></div></div>`;
+        return `<div class="card" style="display:flex;flex-direction:column;justify-content:space-between;">${imgTag}<span class="tag">${x.cat}</span><h4 style="margin:6px 0 4px;">${x.title}</h4><div style="font-size:.9rem;color:#475569;">${[x.age,x.area,x.note].filter(Boolean).join(" • ")}${phoneTxt}</div><div class="price">${x.price}</div><div class="row"><button onclick="addCart(${x.id})">أضف للطلب</button>${waBtn}<button class="sec" onclick="delItem(${x.id})">حذف</button></div></div>`;
       }).join(""):"<p>لا توجد عروض مطابقة.</p>";
       document.getElementById("cartItems").innerHTML=cart.length?cart.map((c,i)=>`<div style="padding:4px 0;">${i+1}. ${c.cat} - ${c.title} (${c.price})</div>`).join(""):"<p>القائمة فارغة.</p>";
     }
