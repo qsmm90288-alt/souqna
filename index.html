@@ -163,6 +163,23 @@ document.getElementById('sellForm').addEventListener('submit',(e)=>{
  render(); alert('تم نشر عرضك ✅');
 });
 render();
+<!-- Firebase Analytics - Souqna -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { getAnalytics } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-analytics.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyAV6X853x5a6OhlYbG0TT3m1PujIRn0sx0",
+    authDomain: "souqna-1ac44.firebaseapp.com",
+    projectId: "souqna-1ac44",
+    storageBucket: "souqna-1ac44.firebasestorage.app",
+    messagingSenderId: "1073552085912",
+    appId: "1:1073552085912:web:235cfbdbc1a2db8571d1ed",
+    measurementId: "G-CW51HZ68X5"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const analytics = getAnalytics(app);
 </script>
-</body>
+ </body>
 </html>
