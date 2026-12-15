@@ -151,7 +151,7 @@ function render(){
     d.appendChild(img); d.appendChild(inn); box.appendChild(d);
   });
 }
-function saveLocal(){ try{ localStorage.setItem('souqna_ads',JSON.stringify(ads)); }catch(e){ try{ localStorage.setItem('souqna_ads',JSON.stringify(ads.map(function(a){var c={}; for(var k in a) c[k]=a[k]; c.img=''; return c;}))); }catch(e2){} } }
+function saveLocal(){ try{ localStorage.setItem('souqna_ads',JSON.stringify(ads)); }catch(e){ while(ads.length>1){ ads.shift(); try{ localStorage.setItem('souqna_ads',JSON.stringify(ads)); return; }catch(e2){} } } }
 function publishAd(){
   var title=document.getElementById('fTitle').value.trim();
   var price=document.getElementById('fPrice').value.trim();
