@@ -178,7 +178,7 @@ const KNOWN_TYPES = ["ضان", "ماعز", "بقر", "إبل", "أعلاف", "أ
 let ads = [];
 let curFilter = "الكل";
 let searchQuery = "";
-let currentImg = "";
+let compressedImg = "";
 let unsubscribeAds = null;
 
 function setSyncStatus(online, text) {
@@ -269,7 +269,7 @@ function saveCache() {
       phone: item.phone,
       type: item.type,
       desc: item.desc,
-      img: item.img && item.img.length < 180000 ? item.img : "",
+      img: item.img && item.img.length < 120000 ? item.img : "",
       createdAt: item.createdAt
     }));
     localStorage.setItem("souqna_ads_cache_v2", JSON.stringify(slim));
@@ -426,6 +426,28 @@ function render() {
   });
 }
 
+function compressImageToFirestore(imgEl) {
+  const steps = [
+    { maxW: 520, q: 0.58 },
+    { maxW: 420, q: 0.45 },
+    { maxW: 340, q: 0.35 }
+  ];
+  for (let i = 0; i < steps.length; i++) {
+    const s = steps[i];
+    const canvas = document.createElement("canvas");
+    const scale = Math.min(1, s.maxW / imgEl.width);
+    canvas.width = Math.max(1, Math.round(imgEl.width * scale));
+    canvas.height = Math.max(1, Math.round(imgEl.height * scale));
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(imgEl, 0, 0, canvas.width, canvas.height);
+    const dataUrl = canvas.toDataURL("image/jpeg", s.q);
+    if (dataUrl.length <= 220000) {
+      return dataUrl;
+    }
+  }
+  return "";
+}
+
 async function publishAd() {
   clearFormMsg();
   const title = document.getElementById("fTitle").value.trim();
@@ -461,13 +483,13 @@ async function publishAd() {
     phone: phone,
     type: type,
     desc: desc,
-    img: currentImg || "",
+    img: compressedImg || "",
     createdAt: Date.now()
   };
 
   function resetFormAfterSuccess(msg) {
     document.getElementById("sellForm").reset();
-    currentImg = "";
+    compressedImg = "";
     const pv = document.getElementById("preview");
     if (pv) {
       pv.src = "";
@@ -500,12 +522,12 @@ async function publishAd() {
       ads = sortAds([savedItem, ...ads]);
       saveCache();
     }
-    resetFormAfterSuccess("تم نشر إعلانك بنجاح وسيظهر للجميع مباشرة ✅");
+    resetFormAfterSuccess("تم نشر إعلانك وصورته المضغوطة في Firestore بنجاح ✅");
   } catch (err) {
     const localItem = norm(newAdData, "local_" + Date.now());
     ads = sortAds([localItem, ...ads]);
     saveCache();
-    resetFormAfterSuccess("تم حفظ الإعلان على جهازك؛ تأكد من صلاحيات Firestore ليظهر للجميع.");
+    resetFormAfterSuccess("تم حفظ الإعلان على جهازك؛ تأكد من حجم الصورة أو صلاحيات Firestore.");
   }
 }
 
@@ -563,8 +585,8 @@ function bindEvents() {
       const f = e.target.files && e.target.files[0];
       if (!f) return;
       clearFormMsg();
-      if (f.size > 6 * 1024 * 1024) {
-        showFormMsg("حجم الصورة كبير جداً، اختر صورة أصغر من 6 ميجابايت.", "err");
+      if (f.size > 8 * 1024 * 1024) {
+        showFormMsg("حجم الصورة كبير جداً، اختر صورة أصغر من 8 ميجابايت.", "err");
         e.target.value = "";
         return;
       }
@@ -572,22 +594,21 @@ function bindEvents() {
       reader.onload = () => {
         const im = new Image();
         im.onload = () => {
-          const canvas = document.createElement("canvas");
-          const maxW = 600;
-          const scale = Math.min(1, maxW / im.width);
-          canvas.width = Math.max(1, Math.round(im.width * scale));
-          canvas.height = Math.max(1, Math.round(im.height * scale));
-          const ctx = canvas.getContext("2d");
-          ctx.drawImage(im, 0, 0, canvas.width, canvas.height);
-          const compressed = canvas.toDataURL("image/jpeg", 0.6);
-          if (compressed.length > 750000) {
-            showFormMsg("الصورة ما زالت كبيرة بعد الضغط؛ جرّب صورة أخرى أو انشر بدون صورة.", "err");
+          const fitted = compressImageToFirestore(im);
+          if (!fitted) {
+            compressedImg = "";
+            const pv = document.getElementById("preview");
+            if (pv) {
+              pv.src = "";
+              pv.style.display = "none";
+            }
+            showFormMsg("تعذر ضغط الصورة بما يكفي لحفظها في قاعدة البيانات؛ اختر صورة أخرى أو انشر بدون صورة.", "err");
             return;
           }
-          currentImg = compressed;
+          compressedImg = fitted;
           const pv = document.getElementById("preview");
           if (pv) {
-            pv.src = currentImg;
+            pv.src = compressedImg;
             pv.style.display = "block";
           }
         };
