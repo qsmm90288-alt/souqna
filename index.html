@@ -137,7 +137,7 @@ function render(){
   list.slice().reverse().forEach(function(a){
     var realIndex = ads.indexOf(a);
     var d=document.createElement('div'); d.className='ad';
-    var img=document.createElement('img'); img.src=a.img||'https://via.placeholder.com/400x300?text=سوقنا'; img.alt=a.title; img.onerror=function(){this.onerror=null;this.src='https://via.placeholder.com/400x300?text=سوقنا';};
+    var img=document.createElement('img'); img.src=a.img||''https://images.unsplash.com/photo-1524024973431-2ad916746881?w=600&q=80''; img.alt=a.title; img.onerror=function(){this.onerror=null;this.src='https://via.placeholder.com/400x300?text=سوقنا';};
     var inn=document.createElement('div'); inn.className='in';
     var b=document.createElement('b'); b.textContent=a.title;
     var pr=document.createElement('div'); pr.className='price'; pr.textContent=(a.price||'')+' جنيه';
