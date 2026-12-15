@@ -6,48 +6,61 @@
 <title>سوقنا - بيع واشتري مواشي</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,Arial}
-body{background:#f6f1e7;padding-bottom:20px}
+body{background:#f6f1e7;padding-bottom:28px;color:#111}
 header{background:#15803d;color:#fff;text-align:center;padding:28px 16px 20px;border-radius:0 0 24px 24px}
 header h1{font-size:32px}
 header p{margin-top:10px;opacity:.95}
 .badges{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:16px}
 .badges span{background:#fff;color:#111;padding:8px 12px;border-radius:999px;font-size:13px;font-weight:700}
+.status-bar{margin:12px 14px 0;padding:10px 14px;border-radius:12px;background:#fff;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:space-between;gap:8px;box-shadow:0 2px 8px rgba(0,0,0,.05)}
+.status-dot{width:9px;height:9px;border-radius:50%;background:#16a34a;display:inline-block;margin-left:6px}
+.status-dot.offline{background:#d97706}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:14px}
 .card{background:#fff;border-radius:16px;padding:16px;text-align:center;box-shadow:0 2px 10px rgba(0,0,0,.06)}
 .card h3{font-size:17px;margin-bottom:6px}
 .card p{font-size:13px;color:#666;line-height:1.5}
 .btn{display:block;text-decoration:none;text-align:center;border:0;width:100%;padding:13px;border-radius:12px;font-size:15px;font-weight:800;margin-top:12px;cursor:pointer}
-.yellow{background:#facc15}
+.btn:disabled{opacity:.6;cursor:not-allowed}
+.yellow{background:#facc15;color:#111}
 .green{background:#15803d;color:#fff}
 .black{background:#111;color:#fff}
 .green2{background:#22c55e;color:#fff}
 .admin{background:#fef3c7;margin:0 14px;border-radius:16px;padding:16px;text-align:center}
 .admin b{font-size:20px}
-h2.sec{padding:14px;text-align:center;font-size:24px}
+h2.sec{padding:14px 14px 8px;text-align:center;font-size:24px}
+.search-box{padding:0 14px 10px;max-width:600px;margin:0 auto}
+.search-box input{margin-bottom:0;background:#fff}
 .filter-btn{padding:9px 15px;border-radius:999px;border:0;font-weight:800;cursor:pointer;background:#fff;color:#111;box-shadow:0 2px 8px rgba(0,0,0,.07)}
 .filter-btn.active{background:#15803d;color:#fff}
-.type-chip{padding:8px 13px;border-radius:999px;border:1px solid #ddd;background:#fff;font-weight:800;cursor:pointer}
+.type-chip{padding:8px 13px;border-radius:999px;border:1px solid #ddd;background:#fff;font-weight:800;cursor:pointer;color:#111}
 .type-chip.selected{background:#15803d;color:#fff;border-color:#15803d}
 #ads{padding:0 14px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.ad{background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.07)}
+.ad{background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.07);display:flex;flex-direction:column}
 .ad img{width:100%;height:140px;object-fit:cover;background:#eee}
-.ad .in{padding:12px;text-align:center}
+.ad .in{padding:12px;text-align:center;flex:1;display:flex;flex-direction:column;justify-content:space-between}
 .ad .price{color:#15803d;font-weight:900;margin:6px 0}
 .ad .meta{font-size:12px;color:#666}
 .ad .row{display:flex;gap:6px;margin-top:10px}
-.ad .row button{flex:1;padding:10px;border-radius:10px;border:0;font-weight:800;cursor:pointer}
+.ad .row button,.ad .row a{flex:1;padding:10px;border-radius:10px;border:0;font-weight:800;cursor:pointer;text-decoration:none;display:block;text-align:center;font-size:13px}
 .view{background:#111;color:#fff}
 .wa{background:#22c55e;color:#fff}
-form{background:#fff;margin:14px;border-radius:16px;padding:16px}
+form{background:#fff;margin:14px;border-radius:16px;padding:16px;box-shadow:0 2px 10px rgba(0,0,0,.06)}
 form h3{margin-bottom:12px;text-align:center}
 form.highlight{outline:3px solid #facc15}
+.msg-box{display:none;padding:11px 12px;border-radius:12px;margin-bottom:12px;font-size:14px;font-weight:700;text-align:center}
+.msg-box.ok{display:block;background:#dcfce7;color:#14532d}
+.msg-box.err{display:block;background:#fee2e2;color:#7f1d1d}
 input,select,textarea{width:100%;padding:13px;border:1px solid #ddd;border-radius:12px;margin-bottom:10px;font-size:15px}
 #imgBtn{border:2px dashed #15803d;background:#f0fdf4;padding:16px;border-radius:12px;text-align:center;font-weight:800;cursor:pointer;margin-bottom:10px}
-#preview{width:100%;border-radius:12px;display:none;margin-bottom:10px}
+#preview{width:100%;max-height:240px;object-fit:cover;border-radius:12px;display:none;margin-bottom:10px}
 #modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:99;align-items:center;justify-content:center;padding:16px}
-#modalBox{background:#fff;width:100%;max-width:420px;border-radius:18px;overflow:hidden}
-#modalBox img{width:100%;height:240px;object-fit:cover}
+#modalBox{background:#fff;width:100%;max-width:420px;border-radius:18px;overflow:hidden;max-height:90vh;overflow-y:auto}
+#modalBox img{width:100%;height:240px;object-fit:cover;background:#eee}
 #modalBox .p{padding:16px;text-align:center}
+@media(min-width:768px){
+  .grid,#ads,form,.admin{max-width:860px;margin-left:auto;margin-right:auto}
+  #ads{grid-template-columns:repeat(3,1fr)}
+}
 </style>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
@@ -58,50 +71,80 @@ input,select,textarea{width:100%;padding:13px;border:1px solid #ddd;border-radiu
 <p>بيع واشتري مواشي • أعلاف • أدوية بيطرية</p>
 <div class="badges"><span>✅ النشر مجاني</span><span>💰 عمولة 2% بعد البيع</span><span>⚡ تواصل مباشر</span></div>
 </header>
+
+<div class="status-bar">
+  <div><span id="syncDot" class="status-dot"></span><span id="syncText">جاري الاتصال بقاعدة الإعلانات...</span></div>
+  <span id="adsCount">0 إعلان</span>
+</div>
+
 <div class="grid">
-<div class="card"><h3>💰 عايز تبيع؟</h3><p>انشر إعلانك مجاناً في دقيقة</p><button class="btn yellow" type="button" id="btnSell" >+ أضف إعلانك</button></div>
-<div class="card"><h3>🛒 عايز تشتري؟</h3><p>اتتواصل مع البائع طوالي</p><button class="btn green" type="button" id="btnBrowse" >↓ صفح الإعلانات</button></div>
-<div class="card"><h3>🛡️ ضمان سوقنا</h3><p>عمولة بعد ما تتم البيعة بس</p><a class="btn green2" id="btnAdminTop" href="https://api.whatsapp.com/send?phone=249914212487&text=%D8%B3%D9%84%D8%A7%D9%85%20%D8%B9%D9%84%D9%8A%D9%83%D9%85%D8%8C%20%D8%A7%D8%B3%D8%AA%D9%81%D8%B3%D8%A7%D8%B1%20%D8%B9%D9%86%20%D8%B6%D9%85%D8%A7%D9%86%20%D8%B3%D9%88%D9%82%D9%86%D8%A7" target="_blank" rel="noopener" style="display:block;text-decoration:none">واتس الإدارة</a></div>
-<div class="card"><h3>🚚 توصيل؟</h3><p>نسق مع البائع مباشرة</p><a class="btn black" id="btnDelivery" href="https://api.whatsapp.com/send?phone=249914212487&text=%D8%B3%D9%84%D8%A7%D9%85%20%D8%B9%D9%84%D9%8A%D9%83%D9%85%D8%8C%20%D8%A8%D8%B3%D8%A7%D9%84%20%D8%B9%D9%86%20%D8%A7%D9%84%D8%AA%D9%88%D8%B5%D9%8A%D9%84" target="_blank" rel="noopener" style="display:block;text-decoration:none">اسأل عن التوصيل</a></div>
+<div class="card"><h3>💰 عايز تبيع؟</h3><p>انشر إعلانك مجاناً في دقيقة</p><button class="btn yellow" type="button" id="btnSell">+ أضف إعلانك</button></div>
+<div class="card"><h3>🛒 عايز تشتري؟</h3><p>اتواصل مع البائع طوالي</p><button class="btn green" type="button" id="btnBrowse">↓ صفح الإعلانات</button></div>
+<div class="card"><h3>🛡️ ضمان سوقنا</h3><p>عمولة بعد ما تتم البيعة بس</p><a class="btn green2" id="btnAdminTop" href="https://api.whatsapp.com/send?phone=249914212487&text=%D8%B3%D9%84%D8%A7%D9%85%20%D8%B9%D9%84%D9%8A%D9%83%D9%85%D8%8C%20%D8%A7%D8%B3%D8%AA%D9%81%D8%B3%D8%A7%D8%B1%20%D8%B9%D9%86%20%D8%B6%D9%85%D8%A7%D9%86%20%D8%B3%D9%88%D9%82%D9%86%D8%A7" target="_blank" rel="noopener">واتس الإدارة</a></div>
+<div class="card"><h3>🚚 توصيل؟</h3><p>نسق مع البائع مباشرة</p><a class="btn black" id="btnDelivery" href="https://api.whatsapp.com/send?phone=249914212487&text=%D8%B3%D9%84%D8%A7%D9%85%20%D8%B9%D9%84%D9%8A%D9%83%D9%85%D8%8C%20%D8%A8%D8%B3%D8%A7%D9%84%20%D8%B9%D9%86%20%D8%A7%D9%84%D8%AA%D9%88%D8%B5%D9%8A%D9%84" target="_blank" rel="noopener">اسأل عن التوصيل</a></div>
 </div>
-<div class="admin"><div>📞 الإدارة: <b>0914212487</b></div><a class="btn green2" id="btnAdminBox" href="https://api.whatsapp.com/send?phone=249914212487&text=%D8%B3%D9%84%D8%A7%D9%85%20%D8%B9%D9%84%D9%8A%D9%83%D9%85" target="_blank" rel="noopener" style="display:inline-block;text-decoration:none;width:auto;padding:12px 22px">واتساب الإدارة</a></div>
+
+<div class="admin">
+  <div>📞 الإدارة: <b>0914212487</b></div>
+  <a class="btn green2" id="btnAdminBox" href="https://api.whatsapp.com/send?phone=249914212487&text=%D8%B3%D9%84%D8%A7%D9%85%20%D8%B9%D9%84%D9%8A%D9%83%D9%85" target="_blank" rel="noopener" style="display:inline-block;width:auto;padding:12px 22px">واتساب الإدارة</a>
+</div>
+
 <h2 class="sec" id="adsTitle">🔥 أحدث الإعلانات</h2>
-<div id="filters" style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:0 14px 12px">
-<button class="filter-btn active" type="button" onclick="setFilter('الكل',this)">الكل</button>
-<button class="filter-btn" type="button" onclick="setFilter('ضان',this)">🐑 ضان</button>
-<button class="filter-btn" type="button" onclick="setFilter('ماعز',this)">🐐 ماعز</button>
-<button class="filter-btn" type="button" onclick="setFilter('بقر',this)">🐄 بقر</button>
-<button class="filter-btn" type="button" onclick="setFilter('إبل',this)">🐪 إبل</button>
-<button class="filter-btn" type="button" onclick="setFilter('أعلاف',this)">🌾 أعلاف</button>
-<button class="filter-btn" type="button" onclick="setFilter('أدوية بيطرية',this)">💊 أدوية بيطرية</button>
-<button class="filter-btn" type="button" onclick="setFilter('أخرى',this)">أخرى</button>
+<div class="search-box">
+  <input id="searchInput" type="search" placeholder="ابحث بالاسم، المدينة، أو الوصف...">
 </div>
+<div id="filters" style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:0 14px 12px">
+<button class="filter-btn active" type="button" data-filter="الكل">الكل</button>
+<button class="filter-btn" type="button" data-filter="ضان">🐑 ضان</button>
+<button class="filter-btn" type="button" data-filter="ماعز">🐐 ماعز</button>
+<button class="filter-btn" type="button" data-filter="بقر">🐄 بقر</button>
+<button class="filter-btn" type="button" data-filter="إبل">🐪 إبل</button>
+<button class="filter-btn" type="button" data-filter="أعلاف">🌾 أعلاف</button>
+<button class="filter-btn" type="button" data-filter="أدوية بيطرية">💊 أدوية بيطرية</button>
+<button class="filter-btn" type="button" data-filter="أخرى">أخرى</button>
+</div>
+
 <div id="ads"></div>
-<div id="noAds" style="text-align:center;color:#777;padding:10px">لسه مافي إعلانات، كن أول واحد يعرض 👆</div>
+<div id="noAds" style="text-align:center;color:#777;padding:14px">لسه مافي إعلانات، كن أول واحد يعرض 👆</div>
+
 <form id="sellForm">
 <h3>بيع إعلانك - مجاناً</h3>
+<div id="formMsg" class="msg-box" role="alert"></div>
 <input id="fTitle" placeholder="مثال: ضان بلدي - 4 راس">
-<input id="fPrice" type="number" placeholder="السعر - مثال: 520000">
+<input id="fPrice" type="number" min="1" placeholder="السعر - مثال: 520000">
 <input id="fCity" placeholder="المدينة - مثال: كل السودان، الخرطوم، مدني...">
-<input id="fPhone" placeholder="رقم واتسابك - مثال: 0912345678">
-<div id="imgBtn" >📷 اختار صورة من الاستديو</div>
+<input id="fPhone" type="tel" placeholder="رقم واتسابك - مثال: 0912345678">
+<div id="imgBtn">📷 اختار صورة من الاستديو</div>
 <input type="file" id="imgInput" accept="image/*" style="display:none">
-<img id="preview">
+<img id="preview" alt="معاينة الصورة">
 <label style="display:block;font-weight:800;margin-bottom:8px">نوع العرض - اختار أو اكتب بي يدك:</label>
 <div id="typeChips" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
-<button class="type-chip" type="button" onclick="pickType('ضان',this)">🐑 ضان</button>
-<button class="type-chip" type="button" onclick="pickType('ماعز',this)">🐐 ماعز</button>
-<button class="type-chip" type="button" onclick="pickType('بقر',this)">🐄 بقر</button>
-<button class="type-chip" type="button" onclick="pickType('إبل',this)">🐪 إبل</button>
-<button class="type-chip" type="button" onclick="pickType('أعلاف',this)">🌾 أعلاف</button>
-<button class="type-chip" type="button" onclick="pickType('أدوية بيطرية',this)">💊 أدوية بيطرية</button>
-<button class="type-chip" type="button" onclick="pickType('أخرى',this)">أخرى</button>
+<button class="type-chip" type="button" data-type="ضان">🐑 ضان</button>
+<button class="type-chip" type="button" data-type="ماعز">🐐 ماعز</button>
+<button class="type-chip" type="button" data-type="بقر">🐄 بقر</button>
+<button class="type-chip" type="button" data-type="إبل">🐪 إبل</button>
+<button class="type-chip" type="button" data-type="أعلاف">🌾 أعلاف</button>
+<button class="type-chip" type="button" data-type="أدوية بيطرية">💊 أدوية بيطرية</button>
+<button class="type-chip" type="button" data-type="أخرى">أخرى</button>
 </div>
 <input id="fType" placeholder="اكتب النوع هنا - مثال: ضان، ماعز، بقر...">
 <textarea id="fDesc" rows="3" placeholder="وصف: العمر، الصحة، الوزن ..."></textarea>
 <button type="button" class="btn green" id="publishBtn">+ أضف إعلان مجاني - بيع هسي</button>
 </form>
-<div id="modal" onclick="if(event.target==this)closeModal()"><div id="modalBox"><img id="mImg"><div class="p"><h3 id="mTitle"></h3><div class="price" id="mPrice"></div><p id="mMeta"></p><p id="mDesc" style="margin:8px 0;color:#444"></p><a class="btn green2" id="mWA" href="https://api.whatsapp.com/send?phone=249914212487" target="_blank" rel="noopener" style="display:block;text-decoration:none">واتساب البائع 💬</a><button class="btn black" onclick="closeModal()">إغلاق</button></div></div></div>
+
+<div id="modal">
+  <div id="modalBox">
+    <img id="mImg" alt="صورة الإعلان">
+    <div class="p">
+      <h3 id="mTitle"></h3>
+      <div class="price" id="mPrice" style="color:#15803d;font-weight:900;margin:6px 0"></div>
+      <p id="mMeta" style="font-size:13px;color:#666"></p>
+      <p id="mDesc" style="margin:10px 0;color:#333;line-height:1.5;white-space:pre-line"></p>
+      <a class="btn green2" id="mWA" href="#" target="_blank" rel="noopener">واتساب البائع 💬</a>
+      <button class="btn black" type="button" id="closeModalBtn">إغلاق</button>
+    </div>
+  </div>
+</div>
 
 <script>
 const firebaseConfig = {
@@ -113,102 +156,478 @@ const firebaseConfig = {
   appId: "1:1073552085912:web:ef36a14cc3e9042571d1ed",
   measurementId: "G-S2T9YRHTG2"
 };
-var db=null;
-try{ if(typeof firebase!=='undefined'){ if(!firebase.apps.length) firebase.initializeApp(firebaseConfig); db=firebase.firestore(); } }catch(e){ db=null; }
 
-var ads=[];
-try{ ads=JSON.parse(localStorage.getItem('souqna_ads')||'[]'); ads=ads.filter(function(a){return a&&!a.demo&&a.title;}); }catch(e){ ads=[]; }
-function norm(a){ if(!a) return null; return {title:a.title||a.name||'عرض بدون عنوان', price:a.price||a.cost||'', city:String(a.city||a.location||a.cityName||a.place||'كل السودان').trim(), phone:a.phone||a.whatsapp||a.tel||'', type:String(a.type||a.category||a.kind||a.section||'أخرى').trim(), desc:a.desc||a.description||a.details||'', img:a.img||a.image||a.imageUrl||a.photo||''}; }
-ads=ads.map(norm).filter(Boolean);
-var curFilter='الكل';
-var currentImg='';
-function normPhone(num){ if(!num) return ''; var s=String(num).trim().replace(/[^0-9]/g,''); if(s.indexOf('249')===0) return s; if(s.charAt(0)==='0') return '249'+s.slice(1); return '249'+s; }
-function openWA(num,msg){ var n=normPhone(num); if(!n){ alert('مافي رقم واتساب'); return; } var url='https://api.whatsapp.com/send?phone='+n+'&text='+encodeURIComponent(msg||'سلام عليكم'); window.open(url,'_blank'); }
-function goToSell(){ var f=document.getElementById('sellForm'); if(!f) return; f.scrollIntoView({behavior:'smooth',block:'start'}); f.classList.add('highlight'); setTimeout(function(){f.classList.remove('highlight');},2000); setTimeout(function(){var el=document.getElementById('fTitle'); if(el) el.focus();},600); }
-function pickType(tp,btn){ document.getElementById('fType').value=tp; var all=document.querySelectorAll('.type-chip'); for(var i=0;i<all.length;i++) all[i].classList.remove('selected'); if(btn) btn.classList.add('selected'); }
-function setFilter(tp,btn){ curFilter=tp; var all=document.querySelectorAll('.filter-btn'); for(var i=0;i<all.length;i++) all[i].classList.remove('active'); if(btn) btn.classList.add('active'); render(); }
-function closeModal(){ document.getElementById('modal').style.display='none'; }
-function render(){
-  var box=document.getElementById('ads'); box.innerHTML='';
-  var list = curFilter==='الكل' ? ads.slice() : ads.filter(function(a){return a.type===curFilter;});
-  var no=document.getElementById('noAds');
-  no.style.display = list.length?'none':'block';
-  no.innerText = list.length ? '' : (curFilter==='الكل' ? 'لسه مافي إعلانات، كن أول واحد يعرض 👆' : 'مافي إعلانات في قسم '+curFilter+' لسه');
-  list.slice().reverse().forEach(function(a){
-    var realIndex = ads.indexOf(a);
-    var d=document.createElement('div'); d.className='ad';
-    var img=document.createElement('img'); img.src=a.img||''https://images.unsplash.com/photo-1524024973431-2ad916746881?w=600&q=80''; img.alt=a.title; img.onerror=function(){this.onerror=null;this.src='https://via.placeholder.com/400x300?text=سوقنا';};
-    var inn=document.createElement('div'); inn.className='in';
-    var b=document.createElement('b'); b.textContent=a.title;
-    var pr=document.createElement('div'); pr.className='price'; pr.textContent=(a.price||'')+' جنيه';
-    var mt=document.createElement('div'); mt.className='meta'; mt.textContent=(a.city||'')+' • '+(a.type||'');
-    var row=document.createElement('div'); row.className='row';
-    var bv=document.createElement('button'); bv.className='view'; bv.type='button'; bv.textContent='عرض';
-    bv.addEventListener('click',function(){ viewAd(realIndex); });
-    var bw=document.createElement('a'); bw.className='wa'; bw.textContent='واتساب'; bw.target='_blank'; bw.rel='noopener'; bw.style.cssText='flex:1;padding:10px;border-radius:10px;font-weight:800;cursor:pointer;text-align:center;text-decoration:none;display:block'; var wnum=normPhone(a.phone); bw.href= wnum ? 'https://api.whatsapp.com/send?phone='+wnum+'&text='+encodeURIComponent('سلام عليكم، بسال عن اعلانك في سوقنا: '+a.title) : '#';
-    row.appendChild(bv); row.appendChild(bw);
-    inn.appendChild(b); inn.appendChild(pr); inn.appendChild(mt); inn.appendChild(row);
-    d.appendChild(img); d.appendChild(inn); box.appendChild(d);
+const PLACEHOLDER_IMG = "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300" viewBox="0 0 400 300">' +
+  '<rect width="400" height="300" fill="#e5e7eb"/>' +
+  '<text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="#374151" font-family="Arial,sans-serif" font-size="26" font-weight="bold">سوقنا</text>' +
+  '</svg>'
+);
+
+let db = null;
+try {
+  if (typeof firebase !== "undefined") {
+    if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+    db = firebase.firestore();
+  }
+} catch (err) {
+  db = null;
+}
+
+const KNOWN_TYPES = ["ضان", "ماعز", "بقر", "إبل", "أعلاف", "أدوية بيطرية", "أخرى"];
+let ads = [];
+let curFilter = "الكل";
+let searchQuery = "";
+let currentImg = "";
+let unsubscribeAds = null;
+
+function setSyncStatus(online, text) {
+  const dot = document.getElementById("syncDot");
+  const label = document.getElementById("syncText");
+  if (dot) dot.classList.toggle("offline", !online);
+  if (label) label.textContent = text;
+}
+
+function showFormMsg(text, type) {
+  const box = document.getElementById("formMsg");
+  if (!box) return;
+  box.textContent = text;
+  box.className = "msg-box " + (type === "ok" ? "ok" : "err");
+}
+
+function clearFormMsg() {
+  const box = document.getElementById("formMsg");
+  if (!box) return;
+  box.textContent = "";
+  box.className = "msg-box";
+}
+
+function normType(raw) {
+  const t = String(raw || "").trim();
+  if (!t) return "أخرى";
+  if (KNOWN_TYPES.includes(t)) return t;
+  if (t.includes("ضان") || t.includes("غنم") || t.includes("خروف")) return "ضان";
+  if (t.includes("ماعز") || t.includes("بهم")) return "ماعز";
+  if (t.includes("بقر") || t.includes("عجل") || t.includes("عجول")) return "بقر";
+  if (t.includes("إبل") || t.includes("ابل") || t.includes("جمل") || t.includes("ناقة")) return "إبل";
+  if (t.includes("علف") || t.includes("أعلاف") || t.includes("برسيم") || t.includes("دريس")) return "أعلاف";
+  if (t.includes("دواء") || t.includes("أدوية") || t.includes("بيطر")) return "أدوية بيطرية";
+  return t;
+}
+
+function norm(a, id) {
+  if (!a) return null;
+  const title = String(a.title || a.name || "").trim();
+  if (!title) return null;
+  return {
+    id: id || a.id || "",
+    title: title,
+    price: String(a.price ?? a.cost ?? "").trim(),
+    city: String(a.city || a.location || a.cityName || a.place || "كل السودان").trim() || "كل السودان",
+    phone: String(a.phone || a.whatsapp || a.tel || "").trim(),
+    type: normType(a.type || a.category || a.kind || a.section),
+    desc: String(a.desc || a.description || a.details || "").trim(),
+    img: String(a.img || a.image || a.imageUrl || a.photo || "").trim(),
+    createdAt: Number(a.createdAt || 0)
+  };
+}
+
+function normPhone(num) {
+  if (!num) return "";
+  let s = String(num).trim().replace(/[^0-9]/g, "");
+  if (!s) return "";
+  if (s.startsWith("249")) return s;
+  if (s.startsWith("00249")) return s.slice(2);
+  if (s.startsWith("0")) return "249" + s.slice(1);
+  return "249" + s;
+}
+
+function buildWaUrl(phone, title) {
+  const n = normPhone(phone);
+  if (!n) return "#";
+  const msg = "سلام عليكم، بسال عن اعلانك في سوقنا: " + title;
+  return "https://api.whatsapp.com/send?phone=" + n + "&text=" + encodeURIComponent(msg);
+}
+
+function loadCache() {
+  try {
+    const raw = JSON.parse(localStorage.getItem("souqna_ads_cache_v2") || "[]");
+    if (!Array.isArray(raw)) return [];
+    return raw.map(item => norm(item, item && item.id)).filter(Boolean);
+  } catch (e) {
+    return [];
+  }
+}
+
+function saveCache() {
+  try {
+    const slim = ads.slice(0, 40).map(item => ({
+      id: item.id,
+      title: item.title,
+      price: item.price,
+      city: item.city,
+      phone: item.phone,
+      type: item.type,
+      desc: item.desc,
+      img: item.img && item.img.length < 180000 ? item.img : "",
+      createdAt: item.createdAt
+    }));
+    localStorage.setItem("souqna_ads_cache_v2", JSON.stringify(slim));
+  } catch (e) {}
+}
+
+function sortAds(list) {
+  return list.slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+}
+
+function goToSell() {
+  const f = document.getElementById("sellForm");
+  if (!f) return;
+  f.scrollIntoView({ behavior: "smooth", block: "start" });
+  f.classList.add("highlight");
+  setTimeout(() => f.classList.remove("highlight"), 2000);
+  setTimeout(() => {
+    const el = document.getElementById("fTitle");
+    if (el) el.focus();
+  }, 500);
+}
+
+function pickType(tp, btn) {
+  const input = document.getElementById("fType");
+  if (input) input.value = tp;
+  document.querySelectorAll(".type-chip").forEach(c => c.classList.remove("selected"));
+  if (btn) btn.classList.add("selected");
+}
+
+function setFilter(tp, btn) {
+  curFilter = tp;
+  document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+  if (btn) btn.classList.add("active");
+  render();
+}
+
+function closeModal() {
+  const modal = document.getElementById("modal");
+  if (modal) modal.style.display = "none";
+}
+
+function viewAd(adId) {
+  const a = ads.find(item => String(item.id) === String(adId));
+  if (!a) {
+    showFormMsg("العرض غير متوفر حالياً، جرّب تحديث الصفحة.", "err");
+    return;
+  }
+  const mi = document.getElementById("mImg");
+  mi.onerror = function () {
+    this.onerror = null;
+    this.src = PLACEHOLDER_IMG;
+  };
+  mi.src = a.img || PLACEHOLDER_IMG;
+
+  document.getElementById("mTitle").textContent = a.title;
+  document.getElementById("mPrice").textContent = (a.price || "") + " جنيه";
+  document.getElementById("mMeta").textContent = (a.city || "") + " • " + (a.type || "");
+  document.getElementById("mDesc").textContent = a.desc || "لا يوجد وصف إضافي";
+
+  const mwa = document.getElementById("mWA");
+  const waUrl = buildWaUrl(a.phone, a.title);
+  mwa.href = waUrl;
+  mwa.style.display = waUrl === "#" ? "none" : "block";
+
+  document.getElementById("modal").style.display = "flex";
+}
+
+function render() {
+  const box = document.getElementById("ads");
+  const no = document.getElementById("noAds");
+  const countEl = document.getElementById("adsCount");
+  if (!box || !no) return;
+
+  const q = searchQuery.trim().toLowerCase();
+  const list = ads.filter(a => {
+    const matchType = curFilter === "الكل" || a.type === curFilter;
+    const hay = (a.title + " " + a.city + " " + a.type + " " + a.desc).toLowerCase();
+    const matchQuery = !q || hay.includes(q);
+    return matchType && matchQuery;
+  });
+
+  if (countEl) countEl.textContent = list.length + " إعلان";
+  box.innerHTML = "";
+
+  if (!list.length) {
+    no.style.display = "block";
+    no.textContent = curFilter === "الكل" && !q
+      ? "لسه مافي إعلانات، كن أول واحد يعرض 👆"
+      : "مافي إعلانات مطابقة للبحث أو القسم المختار";
+    return;
+  }
+
+  no.style.display = "none";
+
+  list.forEach(a => {
+    const d = document.createElement("div");
+    d.className = "ad";
+
+    const img = document.createElement("img");
+    img.src = a.img || PLACEHOLDER_IMG;
+    img.alt = a.title;
+    img.loading = "lazy";
+    img.onerror = function () {
+      this.onerror = null;
+      this.src = PLACEHOLDER_IMG;
+    };
+
+    const inn = document.createElement("div");
+    inn.className = "in";
+
+    const top = document.createElement("div");
+    const b = document.createElement("b");
+    b.textContent = a.title;
+    const pr = document.createElement("div");
+    pr.className = "price";
+    pr.textContent = (a.price || "") + " جنيه";
+    const mt = document.createElement("div");
+    mt.className = "meta";
+    mt.textContent = (a.city || "") + " • " + (a.type || "");
+    top.appendChild(b);
+    top.appendChild(pr);
+    top.appendChild(mt);
+
+    const row = document.createElement("div");
+    row.className = "row";
+
+    const bv = document.createElement("button");
+    bv.className = "view";
+    bv.type = "button";
+    bv.textContent = "عرض";
+    bv.addEventListener("click", () => viewAd(a.id));
+
+    const bw = document.createElement("a");
+    bw.className = "wa";
+    bw.textContent = "واتساب";
+    bw.target = "_blank";
+    bw.rel = "noopener";
+    const waUrl = buildWaUrl(a.phone, a.title);
+    bw.href = waUrl;
+    if (waUrl === "#") {
+      bw.addEventListener("click", ev => {
+        ev.preventDefault();
+        showFormMsg("رقم الواتساب غير متوفر لهذا الإعلان.", "err");
+      });
+    }
+
+    row.appendChild(bv);
+    row.appendChild(bw);
+    inn.appendChild(top);
+    inn.appendChild(row);
+    d.appendChild(img);
+    d.appendChild(inn);
+    box.appendChild(d);
   });
 }
-function saveLocal(){ try{ localStorage.setItem('souqna_ads',JSON.stringify(ads)); }catch(e){ while(ads.length>1){ ads.shift(); try{ localStorage.setItem('souqna_ads',JSON.stringify(ads)); return; }catch(e2){} } } }
-function publishAd(){
-  var title=document.getElementById('fTitle').value.trim();
-  var price=document.getElementById('fPrice').value.trim();
-  var city=document.getElementById('fCity').value.trim();
-  var phone=document.getElementById('fPhone').value.trim();
-  var type=document.getElementById('fType').value.trim()||'أخرى';
-  var desc=document.getElementById('fDesc').value.trim();
-  if(!title||!price||!phone){ alert('اكتب العنوان والسعر ورقم الواتساب'); return; }
-  if(String(phone).replace(/\D/g,'').length<9){ alert('رقم الواتساب ناقص - اكتبو كامل زي 0912345678'); return; }
-  if(Number(price)<=0){ alert('اكتب سعر صحيح'); return; }
-  var ad=norm({title:title,price:price,city:city||'كل السودان',phone:phone,type:type,desc:desc,img:currentImg});
-  var btn=document.getElementById('publishBtn'); if(btn){ btn.disabled=true; btn.textContent='جارٍ النشر...'; }
-  function afterPublish(){
-    ads.push(ad); saveLocal();
-    alert('تم نشر إعلانك ✅ حيظهر هسي في أحدث الإعلانات');
-    curFilter='الكل'; render();
-    document.getElementById('sellForm').reset(); currentImg='';
-    var pv=document.getElementById('preview'); if(pv){ pv.src=''; pv.style.display='none'; }
-    document.querySelectorAll('.type-chip').forEach(function(c){c.classList.remove('selected');});
-    document.querySelectorAll('.filter-btn').forEach(function(c){c.classList.remove('active');});
-    var allBtn=document.querySelector('.filter-btn'); if(allBtn) allBtn.classList.add('active');
-    if(btn){ btn.disabled=false; btn.textContent='+ أضف إعلان مجاني - بيع هسي'; }
-    document.getElementById('adsTitle').scrollIntoView({behavior:'smooth'});
+
+async function publishAd() {
+  clearFormMsg();
+  const title = document.getElementById("fTitle").value.trim();
+  const price = document.getElementById("fPrice").value.trim();
+  const city = document.getElementById("fCity").value.trim();
+  const phone = document.getElementById("fPhone").value.trim();
+  const type = normType(document.getElementById("fType").value.trim() || "أخرى");
+  const desc = document.getElementById("fDesc").value.trim();
+
+  if (!title || !price || !phone) {
+    showFormMsg("اكتب العنوان والسعر ورقم الواتساب.", "err");
+    return;
   }
-  if(!db){ afterPublish(); return; }
-  db.collection("ads").add(ad).then(function(){ afterPublish(); }).catch(function(){ afterPublish(); });
-}
-function viewAd(i){
-  var a=ads[i]; if(!a){ alert('العرض دا ما اتلقى، حدّث الصفحة وحاول تاني'); return; }
-  var mi=document.getElementById('mImg'); mi.onerror=function(){this.onerror=null;this.src='https://via.placeholder.com/600x400?text=سوقنا';}; mi.src=a.img||'https://via.placeholder.com/600x400?text=سوقنا';
-  document.getElementById('mTitle').innerText=a.title;
-  document.getElementById('mPrice').innerText=a.price+' جنيه';
-  document.getElementById('mMeta').innerText=a.city+' • '+a.type;
-  document.getElementById('mDesc').innerText=a.desc||'';
-  var mwa=document.getElementById('mWA'); var mnum=normPhone(a.phone); if(mnum) mwa.href='https://api.whatsapp.com/send?phone='+mnum+'&text='+encodeURIComponent('سلام عليكم، بسال عن اعلانك في سوقنا: '+a.title);
-  document.getElementById('modal').style.display='flex';
-}
-// ربط واحد بس لكل زر - لا onclick في HTML ولا ربط مكرر
-function bind(id,fn){ var el=document.getElementById(id); if(el) el.addEventListener('click',fn); }
-bind('btnSell',goToSell);
-bind('btnBrowse',function(){ document.getElementById('adsTitle').scrollIntoView({behavior:'smooth'}); });
-bind('imgBtn',function(){ document.getElementById('imgInput').click(); });
-bind('publishBtn',publishAd);
-document.getElementById('imgInput').addEventListener('change',function(e){
-  var f=e.target.files[0]; if(!f) return;
-  if(f.size>5*1024*1024){ alert('الصورة كبيرة شديد - اختار صورة أقل من 5 ميقا'); e.target.value=''; return; }
-  var r=new FileReader(); r.onload=function(){ var im=new Image(); im.onload=function(){ var c=document.createElement('canvas'); var maxW=800; var sc=Math.min(1,maxW/im.width); c.width=Math.max(1,im.width*sc); c.height=Math.max(1,im.height*sc); c.getContext('2d').drawImage(im,0,0,c.width,c.height); currentImg=c.toDataURL('image/jpeg',0.7); var p=document.getElementById('preview'); p.src=currentImg; p.style.display='block'; }; im.src=r.result; }; r.readAsDataURL(f);
-});
-render();
-if(db){
-  db.collection("ads").get().then(function(snap){
-    var fromDb=[]; snap.forEach(function(doc){ var d=norm(doc.data()); if(d) fromDb.push(d); });
-    fromDb.forEach(function(d){ if(!ads.some(function(x){return x.title===d.title && x.phone===d.phone;})) ads.push(d); });
-    if(fromDb.length) saveLocal();
+  if (Number(price) <= 0 || Number.isNaN(Number(price))) {
+    showFormMsg("اكتب سعراً صحيحاً أكبر من صفر.", "err");
+    return;
+  }
+  if (phone.replace(/\D/g, "").length < 9) {
+    showFormMsg("رقم الواتساب ناقص، اكتبه كاملاً مثل 0912345678.", "err");
+    return;
+  }
+
+  const btn = document.getElementById("publishBtn");
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "جارٍ النشر...";
+  }
+
+  const newAdData = {
+    title: title,
+    price: String(price),
+    city: city || "كل السودان",
+    phone: phone,
+    type: type,
+    desc: desc,
+    img: currentImg || "",
+    createdAt: Date.now()
+  };
+
+  function resetFormAfterSuccess(msg) {
+    document.getElementById("sellForm").reset();
+    currentImg = "";
+    const pv = document.getElementById("preview");
+    if (pv) {
+      pv.src = "";
+      pv.style.display = "none";
+    }
+    document.querySelectorAll(".type-chip").forEach(c => c.classList.remove("selected"));
+    curFilter = "الكل";
+    document.querySelectorAll(".filter-btn").forEach((c, idx) => c.classList.toggle("active", idx === 0));
     render();
-  }).catch(function(){ render(); });
+    showFormMsg(msg, "ok");
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = "+ أضف إعلان مجاني - بيع هسي";
+    }
+    document.getElementById("adsTitle").scrollIntoView({ behavior: "smooth" });
+  }
+
+  if (!db) {
+    const localItem = norm(newAdData, "local_" + Date.now());
+    ads = sortAds([localItem, ...ads]);
+    saveCache();
+    resetFormAfterSuccess("تم حفظ الإعلان محلياً (تعذر الاتصال بقاعدة البيانات السحابية).");
+    return;
+  }
+
+  try {
+    const docRef = await db.collection("ads").add(newAdData);
+    const savedItem = norm(newAdData, docRef.id);
+    if (!ads.some(x => x.id === savedItem.id)) {
+      ads = sortAds([savedItem, ...ads]);
+      saveCache();
+    }
+    resetFormAfterSuccess("تم نشر إعلانك بنجاح وسيظهر للجميع مباشرة ✅");
+  } catch (err) {
+    const localItem = norm(newAdData, "local_" + Date.now());
+    ads = sortAds([localItem, ...ads]);
+    saveCache();
+    resetFormAfterSuccess("تم حفظ الإعلان على جهازك؛ تأكد من صلاحيات Firestore ليظهر للجميع.");
+  }
 }
+
+function startRealtimeAds() {
+  ads = sortAds(loadCache());
+  render();
+
+  if (!db) {
+    setSyncStatus(false, "وضع محلي فقط (تحقق من إعدادات Firebase)");
+    return;
+  }
+
+  if (typeof unsubscribeAds === "function") {
+    unsubscribeAds();
+  }
+
+  unsubscribeAds = db.collection("ads")
+    .orderBy("createdAt", "desc")
+    .onSnapshot(
+      snapshot => {
+        const remoteList = [];
+        snapshot.forEach(doc => {
+          const item = norm(doc.data(), doc.id);
+          if (item) remoteList.push(item);
+        });
+        ads = sortAds(remoteList);
+        saveCache();
+        setSyncStatus(true, "متصل ومحدّث للجميع مباشرة");
+        render();
+      },
+      error => {
+        setSyncStatus(false, "تعذر المزامنة المباشرة مع قاعدة البيانات");
+        render();
+      }
+    );
+}
+
+function bindEvents() {
+  const btnSell = document.getElementById("btnSell");
+  if (btnSell) btnSell.addEventListener("click", goToSell);
+
+  const btnBrowse = document.getElementById("btnBrowse");
+  if (btnBrowse) {
+    btnBrowse.addEventListener("click", () => {
+      const target = document.getElementById("adsTitle");
+      if (target) target.scrollIntoView({ behavior: "smooth" });
+    });
+  }
+
+  const imgBtn = document.getElementById("imgBtn");
+  const imgInput = document.getElementById("imgInput");
+  if (imgBtn && imgInput) {
+    imgBtn.addEventListener("click", () => imgInput.click());
+    imgInput.addEventListener("change", e => {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      clearFormMsg();
+      if (f.size > 6 * 1024 * 1024) {
+        showFormMsg("حجم الصورة كبير جداً، اختر صورة أصغر من 6 ميجابايت.", "err");
+        e.target.value = "";
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        const im = new Image();
+        im.onload = () => {
+          const canvas = document.createElement("canvas");
+          const maxW = 600;
+          const scale = Math.min(1, maxW / im.width);
+          canvas.width = Math.max(1, Math.round(im.width * scale));
+          canvas.height = Math.max(1, Math.round(im.height * scale));
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(im, 0, 0, canvas.width, canvas.height);
+          const compressed = canvas.toDataURL("image/jpeg", 0.6);
+          if (compressed.length > 750000) {
+            showFormMsg("الصورة ما زالت كبيرة بعد الضغط؛ جرّب صورة أخرى أو انشر بدون صورة.", "err");
+            return;
+          }
+          currentImg = compressed;
+          const pv = document.getElementById("preview");
+          if (pv) {
+            pv.src = currentImg;
+            pv.style.display = "block";
+          }
+        };
+        im.src = reader.result;
+      };
+      reader.readAsDataURL(f);
+    });
+  }
+
+  const publishBtn = document.getElementById("publishBtn");
+  if (publishBtn) publishBtn.addEventListener("click", publishAd);
+
+  document.querySelectorAll(".filter-btn").forEach(btn => {
+    btn.addEventListener("click", () => setFilter(btn.dataset.filter, btn));
+  });
+
+  document.querySelectorAll(".type-chip").forEach(chip => {
+    chip.addEventListener("click", () => pickType(chip.dataset.type, chip));
+  });
+
+  const searchInput = document.getElementById("searchInput");
+  if (searchInput) {
+    searchInput.addEventListener("input", e => {
+      searchQuery = e.target.value || "";
+      render();
+    });
+  }
+
+  const modal = document.getElementById("modal");
+  const closeModalBtn = document.getElementById("closeModalBtn");
+  if (modal) {
+    modal.addEventListener("click", e => {
+      if (e.target === modal) closeModal();
+    });
+  }
+  if (closeModalBtn) closeModalBtn.addEventListener("click", closeModal);
+}
+
+bindEvents();
+startRealtimeAds();
 </script>
 </body>
 </html>
