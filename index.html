@@ -107,8 +107,8 @@ header p{margin:8px 0 0;font-size:15px;opacity:.95}
 
 <script>
 let ads = [];
-try{ ads = JSON.parse(localStorage.getItem('souqna_ads')||'[]'); }catch(e){ ads=[]; }
-if(ads.length===0){
+try{ ads = JSON.parse(localStorage.getItem('souqna_ads')||'[]'); }catch(e){ ads=[]; } 
+if(ads.length===0 && !localStorage.getItem('souqna_ads')){
  ads=[
   {title:'ضان بلدي - 4 راس',price:'520000',city:'الخرطوم',phone:'0912345678',type:'ضان',img:'https://images.unsplash.com/photo-1484557985045-edf25e08da73?w=600&q=80'},
   {title:'ماعز سعانين - لبن عالي',price:'380000',city:'مدني',phone:'0912345678',type:'ماعز',img:'https://images.unsplash.com/photo-1524024973431-2ad916746881?w=600&q=80'},
