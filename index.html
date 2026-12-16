@@ -82,6 +82,8 @@ input,select,textarea{width:100%;padding:13px;border:1px solid #ddd;border-radiu
 <div class="status-bar">
   <div><span id="syncDot" class="status-dot"></span><span id="syncText">جاري الاتصال بقاعدة الإعلانات...</span></div>
   <span id="adsCount">0 إعلان</span>
+  <span id="souqna-live-visits" style="background:#f3f4f6;color:#111;padding:4px 10px;border-radius:999px;font-size:13px;font-weight:bold;">👁️ الزوار: <span id="visits-num">...</span></span>
+
 </div>
 
 <div class="grid">
@@ -657,5 +659,20 @@ function bindEvents() {
 bindEvents();
 startRealtimeAds();
 </script>
+  <script>
+  fetch('https://api.counterapi.dev/v1/souqna-visits/home/up')
+    .then(function(res) { return res.json(); })
+    .then(function(data) {
+      var target = document.getElementById('visits-num');
+      if (target && typeof data.count !== 'undefined') {
+        target.textContent = data.count;
+      }
+    })
+    .catch(function() {
+      var target = document.getElementById('visits-num');
+      if (target) { target.textContent = '—'; }
+    });
+</script>
+
 </body>
 </html>
