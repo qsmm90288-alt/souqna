@@ -16,7 +16,7 @@ header p{margin-top:10px;opacity:.95}
 .card{background:#fff;border-radius:16px;padding:16px;text-align:center;box-shadow:0 2px 10px rgba(0,0,0,.06)}
 .card h3{font-size:17px;margin-bottom:6px}
 .card p{font-size:13px;color:#666;line-height:1.5}
-.btn{display:block;text-decoration:none;text-align:center;border:0;width:100%;padding:13px;border-radius:12px;font-size:15px;font-weight:800;margin-top:12px;cursor:pointer}
+.btn{border:0;width:100%;padding:13px;border-radius:12px;font-size:15px;font-weight:800;margin-top:12px;cursor:pointer}
 .yellow{background:#facc15}
 .green{background:#15803d;color:#fff}
 .black{background:#111;color:#fff}
@@ -59,12 +59,12 @@ input,select,textarea{width:100%;padding:13px;border:1px solid #ddd;border-radiu
 <div class="badges"><span>✅ النشر مجاني</span><span>💰 عمولة 2% بعد البيع</span><span>⚡ تواصل مباشر</span></div>
 </header>
 <div class="grid">
-<div class="card"><h3>💰 عايز تبيع؟</h3><p>انشر إعلانك مجاناً في دقيقة</p><button class="btn yellow" type="button" id="btnSell">+ أضف إعلانك</button></div>
-<div class="card"><h3>🛒 عايز تشتري؟</h3><p>اتتواصل مع البائع طوالي</p><button class="btn green" type="button" id="btnBrowse">↓ صفح الإعلانات</button></div>
-<div class="card"><h3>🛡️ ضمان سوقنا</h3><p>عمولة بعد ما تتم البيعة بس</p><a class="btn green2" id="btnAdminTop" href="https://api.whatsapp.com/send?phone=249914212487&text=%D8%B3%D9%84%D8%A7%D9%85%20%D8%B9%D9%84%D9%8A%D9%83%D9%85%D8%8C%20%D8%A7%D8%B3%D8%AA%D9%81%D8%B3%D8%A7%D8%B1%20%D8%B9%D9%86%20%D8%B6%D9%85%D8%A7%D9%86%20%D8%B3%D9%88%D9%82%D9%86%D8%A7" target="_blank" rel="noopener">واتس الإدارة</a></div>
-<div class="card"><h3>🚚 توصيل؟</h3><p>نسق مع البائع مباشرة</p><a class="btn black" id="btnDelivery" href="https://api.whatsapp.com/send?phone=249914212487&text=%D8%B3%D9%84%D8%A7%D9%85%20%D8%B9%D9%84%D9%8A%D9%83%D9%85%D8%8C%20%D8%A8%D8%B3%D8%A7%D9%84%20%D8%B9%D9%86%20%D8%A7%D9%84%D8%AA%D9%88%D8%B5%D9%8A%D9%84" target="_blank" rel="noopener">اسأل عن التوصيل</a></div>
+<div class="card"><h3>💰 عايز تبيع؟</h3><p>انشر إعلانك مجاناً في دقيقة</p><button class="btn yellow" type="button" onclick="goToSell()">+ أضف إعلانك</button></div>
+<div class="card"><h3>🛒 عايز تشتري؟</h3><p>اتتواصل مع البائع طوالي</p><button class="btn green" type="button" onclick="document.getElementById('adsTitle').scrollIntoView()">↓ صفح الإعلانات</button></div>
+<div class="card"><h3>🛡️ ضمان سوقنا</h3><p>عمولة بعد ما تتم البيعة بس</p><button class="btn green2" type="button" onclick="openWA('249914212487','سلام عليكم، استفسار عن ضمان سوقنا')">واتس الإدارة</button></div>
+<div class="card"><h3>🚚 توصيل؟</h3><p>نسق مع البائع مباشرة</p><button class="btn black" type="button" onclick="openWA('249914212487','سلام عليكم، بسال عن التوصيل')">اسأل عن التوصيل</button></div>
 </div>
-<div class="admin"><div>📞 الإدارة: <b>0914212487</b></div><a class="btn green2" id="btnAdminBox" href="https://api.whatsapp.com/send?phone=249914212487&text=%D8%B3%D9%84%D8%A7%D9%85%20%D8%B9%D9%84%D9%8A%D9%83%D9%85" target="_blank" rel="noopener" style="display:inline-block;width:auto;padding:12px 22px">واتساب الإدارة</a></div>
+<div class="admin"><div>📞 الإدارة: <b>0914212487</b></div><button class="btn green2" style="width:auto;padding:12px 22px" type="button" onclick="openWA('249914212487','سلام عليكم')">واتساب الإدارة</button></div>
 <h2 class="sec" id="adsTitle">🔥 أحدث الإعلانات</h2>
 <div id="filters" style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:0 14px 12px">
 <button class="filter-btn active" type="button" onclick="setFilter('الكل',this)">الكل</button>
@@ -77,14 +77,14 @@ input,select,textarea{width:100%;padding:13px;border:1px solid #ddd;border-radiu
 <button class="filter-btn" type="button" onclick="setFilter('أخرى',this)">أخرى</button>
 </div>
 <div id="ads"></div>
-<div id="noAds" style="text-align:center;color:#777;padding:10px">جاري تحميل الإعلانات...</div>
+<div id="noAds" style="text-align:center;color:#777;padding:10px">لسه مافي إعلانات، كن أول واحد يعرض 👆</div>
 <form id="sellForm">
 <h3>بيع إعلانك - مجاناً</h3>
 <input id="fTitle" placeholder="مثال: ضان بلدي - 4 راس">
 <input id="fPrice" type="number" placeholder="السعر - مثال: 520000">
 <input id="fCity" placeholder="المدينة - مثال: كل السودان، الخرطوم، مدني...">
 <input id="fPhone" placeholder="رقم واتسابك - مثال: 0912345678">
-<div id="imgBtn">📷 اختار صورة من الاستديو</div>
+<div id="imgBtn" onclick="document.getElementById('imgInput').click()">📷 اختار صورة من الاستديو</div>
 <input type="file" id="imgInput" accept="image/*" style="display:none">
 <img id="preview">
 <label style="display:block;font-weight:800;margin-bottom:8px">نوع العرض - اختار أو اكتب بي يدك:</label>
@@ -99,10 +99,9 @@ input,select,textarea{width:100%;padding:13px;border:1px solid #ddd;border-radiu
 </div>
 <input id="fType" placeholder="اكتب النوع هنا - مثال: ضان، ماعز، بقر...">
 <textarea id="fDesc" rows="3" placeholder="وصف: العمر، الصحة، الوزن ..."></textarea>
-<button type="button" class="btn green" id="publishBtn">+ أضف إعلان مجاني - بيع هسي</button>
+<button type="button" class="btn green" onclick="publishAd()">+ أضف إعلان مجاني - بيع هسي</button>
 </form>
-<div id="modal" onclick="if(event.target==this)closeModal()"><div id="modalBox"><img id="mImg"><div class="p"><h3 id="mTitle"></h3><div class="price" id="mPrice"></div><p id="mMeta"></p><p id="mDesc" style="margin:8px 0;color:#444"></p><a class="btn green2" id="mWA" href="https://api.whatsapp.com/send?phone=249914212487" target="_blank" rel="noopener">واتساب البائع 💬</a><button class="btn black" onclick="closeModal()">إغلاق</button></div></div></div>
-
+<div id="modal" onclick="if(event.target==this)closeModal()"><div id="modalBox"><img id="mImg"><div class="p"><h3 id="mTitle"></h3><div class="price" id="mPrice"></div><p id="mMeta"></p><p id="mDesc" style="margin:8px 0;color:#444"></p><button class="btn green2" id="mWA">واتساب البائع 💬</button><button class="btn black" onclick="closeModal()">إغلاق</button></div></div></div>
 <script>
 const firebaseConfig = {
   apiKey: "AIzaSyAV6X853x5a6OhlYbG0TT3m1PujIRn0sx0",
@@ -112,13 +111,137 @@ const firebaseConfig = {
   messagingSenderId: "1073552085912",
   appId: "1:1073552085912:web:ef36a14cc3e9042571d1ed",
   measurementId: "G-S2T9YRHTG2"
-};
 
-var db = null;
-try {
-  if (typeof firebase !== "undefined") {
-    if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
-    db = firebase.firestore();
+};
+// تهيئة مرة واحدة بس
+if(!firebase.apps.length){ firebase.initializeApp(firebaseConfig); }
+var db = firebase.firestore();
+
+// مافي عروض تجريبية نهائيا
+var ads=[];
+try{
+  ads = JSON.parse(localStorage.getItem('souqna_ads')||'[]');
+  ads = ads.filter(function(a){ return a && !a.demo && a.title; });
+}catch(e){ ads=[]; }
+
+// توحيد أسماء الحقول: أي عرض جاي من فايربيس قديم بأسماء مختلفة يتصلح هنا
+function norm(a){
+  if(!a) return null;
+  return {
+    title: a.title || a.name || 'عرض بدون عنوان',
+    price: a.price || a.cost || '',
+    city: a.city || a.location || a.cityName || a.place || 'كل السودان',
+    phone: a.phone || a.whatsapp || a.tel || '',
+    type: a.type || a.category || a.kind || a.section || 'أخرى',
+    desc: a.desc || a.description || a.details || '',
+    img: a.img || a.image || a.imageUrl || a.photo || ''
+  };
+}
+ads = ads.map(norm).filter(Boolean);
+
+var curFilter='الكل';
+var currentImg='';
+function openWA(num,msg){ if(!num) return; window.open('https://wa.me/'+String(num).replace(/^\+/,'')+'?text='+encodeURIComponent(msg),'_blank') }
+function goToSell(){
+  var f=document.getElementById('sellForm');
+  f.scrollIntoView({behavior:'smooth',block:'start'});
+  f.classList.add('highlight');
+  setTimeout(function(){ f.classList.remove('highlight'); },2000);
+  setTimeout(function(){ var el=document.getElementById('fTitle'); if(el) el.focus(); },600);
+}
+function pickType(tp,btn){
+  document.getElementById('fType').value = tp;
+  var all=document.querySelectorAll('.type-chip');
+  for(var i=0;i<all.length;i++){ all[i].classList.remove('selected'); }
+  if(btn) btn.classList.add('selected');
+}
+function setFilter(tp,btn){
+  curFilter=tp;
+  var all=document.querySelectorAll('.filter-btn');
+  for(var i=0;i<all.length;i++){ all[i].classList.remove('active'); }
+  if(btn) btn.classList.add('active');
+  render();
+}
+document.getElementById('imgInput').addEventListener('change',function(e){
+  var f=e.target.files[0]; if(!f) return;
+  var r=new FileReader(); r.onload=function(){
+    var im=new Image(); im.onload=function(){
+      var c=document.createElement('canvas'); var maxW=800; var sc=Math.min(1,maxW/im.width);
+      c.width=Math.max(1,im.width*sc); c.height=Math.max(1,im.height*sc);
+      c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+      currentImg=c.toDataURL('image/jpeg',0.7);
+      var p=document.getElementById('preview'); p.src=currentImg; p.style.display='block';
+    }; im.src=r.result;
+  }; r.readAsDataURL(f);
+});
+function render(){
+  var box=document.getElementById('ads'); box.innerHTML='';
+  var list = curFilter=='الكل' ? ads : ads.filter(function(a){return a.type==curFilter});
+  var no=document.getElementById('noAds');
+  no.style.display = list.length?'none':'block';
+  no.innerText = list.length ? '' : (curFilter=='الكل' ? 'لسه مافي إعلانات، كن أول واحد يعرض 👆' : 'مافي إعلانات في قسم '+curFilter+' لسه');
+  list.slice().reverse().forEach(function(a){
+    var realIndex = ads.indexOf(a);
+    var d=document.createElement('div'); d.className='ad';
+    var waNum = a.phone ? '249'+String(a.phone).replace(/^\+/,'').replace(/^0/,'') : '';
+    d.innerHTML='<img src="'+(a.img||'https://via.placeholder.com/400x300?text=سوقنا')+'"><div class="in"><b>'+a.title+'</b><div class="price">'+a.price+' جنيه</div><div class="meta">'+a.city+' • '+a.type+'</div><div class="row"><button class="view" onclick="viewAd('+realIndex+')">عرض</button><button class="wa" onclick="openWA(\''+waNum+'\',\'سلام عليكم، بسال عن اعلانك في سوقنا: '+a.title+'\')">واتساب</button></div></div>';
+    box.appendChild(d);
+  });
+}
+function saveLocal(){
+  try{ localStorage.setItem('souqna_ads',JSON.stringify(ads)); }catch(e){
+    // لو المساحة اتملت، احفظ من غير صور القديمة عشان العروض ما تضيع
+    try{ localStorage.setItem('souqna_ads',JSON.stringify(ads.map(function(a){ var c={}; for(var k in a) c[k]=a[k]; c.img=''; return c; }))); }catch(e2){}
   }
-} catch (e) {
-  db
+}
+function publishAd(){
+  var title=document.getElementById('fTitle').value.trim();
+  var price=document.getElementById('fPrice').value.trim();
+  var city=document.getElementById('fCity').value.trim();
+  var phone=document.getElementById('fPhone').value.trim();
+  var type=document.getElementById('fType').value.trim() || 'أخرى';
+  var desc=document.getElementById('fDesc').value.trim();
+  if(!title||!price||!phone){alert('اكتب العنوان والسعر ورقم الواتساب');return;}
+  var ad = norm({title:title,price:price,city:city||'كل السودان',phone:phone,type:type,desc:desc,img:currentImg});
+  // خزّن في فايربيس أولاً، وبعدين أضف للعرض - عشان ما يختفي بعد التحديث
+  db.collection("ads").add(ad).then(function(){
+    ads.push(ad); saveLocal();
+    alert('تم نشر إعلانك ✅ حيظهر هسي في أحدث الإعلانات');
+    curFilter='الكل'; render();
+    document.getElementById('adsTitle').scrollIntoView();
+  }).catch(function(err){
+    ads.push(ad); saveLocal();
+    alert('اتنشر في جهازك بس، فايربيس ما استجاب. افتح النت وحاول تاني');
+    curFilter='الكل'; render();
+  });
+}
+function viewAd(i){
+  var a=ads[i]; if(!a) return;
+  document.getElementById('mImg').src=a.img||'https://via.placeholder.com/600x400?text=سوقنا';
+  document.getElementById('mTitle').innerText=a.title;
+  document.getElementById('mPrice').innerText=a.price+' جنيه';
+  document.getElementById('mMeta').innerText=a.city+' • '+a.type;
+  document.getElementById('mDesc').innerText=a.desc||'';
+  var waNum = a.phone ? '249'+String(a.phone).replace(/^\+/,'').replace(/^0/,'') : '';
+  document.getElementById('mWA').onclick=function(){openWA(waNum,'سلام عليكم، بسال عن اعلانك في سوقنا: '+a.title)};
+  var m=document.getElementById('modal'); m.style.display='flex';
+}
+function closeModal(){document.getElementById('modal').style.display='none'}
+
+// حمّل من فايربيس أولاً، وبعدين اعرض - دي كانت المشكلة: كان بيعرض قبل ما فايربيس يرد
+render();
+db.collection("ads").get().then(function(snap){
+  var fromDb=[];
+  snap.forEach(function(doc){ var d=norm(doc.data()); if(d) fromDb.push(d); });
+  if(fromDb.length){
+    // ادمج من غير تكرار: نفس العنوان + نفس التلفون = عرض واحد
+    fromDb.forEach(function(d){
+      if(!ads.some(function(x){return x.title===d.title && x.phone===d.phone;})) ads.push(d);
+    });
+    saveLocal();
+  }
+  render();
+}).catch(function(){ render(); });
+</script>
+</body>
+</html>
