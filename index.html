@@ -6,7 +6,7 @@
 <title>سوقنا - بيع واشتري مواشي</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,Arial}
-body{background:#f6f1e7;padding-bottom:90px}
+body{background:#f6f1e7;padding-bottom:20px}
 header{background:#15803d;color:#fff;text-align:center;padding:28px 16px 20px;border-radius:0 0 24px 24px}
 header h1{font-size:32px}
 header p{margin-top:10px;opacity:.95}
@@ -16,7 +16,7 @@ header p{margin-top:10px;opacity:.95}
 .card{background:#fff;border-radius:16px;padding:16px;text-align:center;box-shadow:0 2px 10px rgba(0,0,0,.06)}
 .card h3{font-size:17px;margin-bottom:6px}
 .card p{font-size:13px;color:#666;line-height:1.5}
-.btn{border:0;width:100%;padding:13px;border-radius:12px;font-size:15px;font-weight:800;margin-top:12px;cursor:pointer}
+.btn{display:block;text-decoration:none;text-align:center;border:0;width:100%;padding:13px;border-radius:12px;font-size:15px;font-weight:800;margin-top:12px;cursor:pointer}
 .yellow{background:#facc15}
 .green{background:#15803d;color:#fff}
 .black{background:#111;color:#fff}
@@ -24,6 +24,10 @@ header p{margin-top:10px;opacity:.95}
 .admin{background:#fef3c7;margin:0 14px;border-radius:16px;padding:16px;text-align:center}
 .admin b{font-size:20px}
 h2.sec{padding:14px;text-align:center;font-size:24px}
+.filter-btn{padding:9px 15px;border-radius:999px;border:0;font-weight:800;cursor:pointer;background:#fff;color:#111;box-shadow:0 2px 8px rgba(0,0,0,.07)}
+.filter-btn.active{background:#15803d;color:#fff}
+.type-chip{padding:8px 13px;border-radius:999px;border:1px solid #ddd;background:#fff;font-weight:800;cursor:pointer}
+.type-chip.selected{background:#15803d;color:#fff;border-color:#15803d}
 #ads{padding:0 14px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .ad{background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.07)}
 .ad img{width:100%;height:140px;object-fit:cover;background:#eee}
@@ -36,6 +40,7 @@ h2.sec{padding:14px;text-align:center;font-size:24px}
 .wa{background:#22c55e;color:#fff}
 form{background:#fff;margin:14px;border-radius:16px;padding:16px}
 form h3{margin-bottom:12px;text-align:center}
+form.highlight{outline:3px solid #facc15}
 input,select,textarea{width:100%;padding:13px;border:1px solid #ddd;border-radius:12px;margin-bottom:10px;font-size:15px}
 #imgBtn{border:2px dashed #15803d;background:#f0fdf4;padding:16px;border-radius:12px;text-align:center;font-weight:800;cursor:pointer;margin-bottom:10px}
 #preview{width:100%;border-radius:12px;display:none;margin-bottom:10px}
@@ -43,8 +48,9 @@ input,select,textarea{width:100%;padding:13px;border:1px solid #ddd;border-radiu
 #modalBox{background:#fff;width:100%;max-width:420px;border-radius:18px;overflow:hidden}
 #modalBox img{width:100%;height:240px;object-fit:cover}
 #modalBox .p{padding:16px;text-align:center}
-.fixed{position:fixed;bottom:12px;left:12px;right:12px;background:#15803d;color:#fff;border:0;padding:16px;border-radius:16px;font-size:17px;font-weight:900;z-index:50}
 </style>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
 </head>
 <body>
 <header>
@@ -52,82 +58,67 @@ input,select,textarea{width:100%;padding:13px;border:1px solid #ddd;border-radiu
 <p>بيع واشتري مواشي • أعلاف • أدوية بيطرية</p>
 <div class="badges"><span>✅ النشر مجاني</span><span>💰 عمولة 2% بعد البيع</span><span>⚡ تواصل مباشر</span></div>
 </header>
-
 <div class="grid">
-<div class="card"><h3>💰 عايز تبيع؟</h3><p>انشر إعلانك مجاناً في دقيقة</p><button class="btn yellow" onclick="document.getElementById('sellForm').scrollIntoView({behavior:'smooth'})">+ أضف إعلانك</button></div>
-<div class="card"><h3>🛒 عايز تشتري؟</h3><p>اتتواصل مع البائع طوالي</p><button class="btn green" onclick="document.getElementById('adsTitle').scrollIntoView({behavior:'smooth'})">↓ صفح الإعلانات</button></div>
-<div class="card"><h3>🛡️ ضمان سوقنا</h3><p>عمولة بعد ما تتم البيعة بس</p><button class="btn green2" onclick="openWA('249914212487','سلام عليكم، استفسار عن ضمان سوقنا')">واتس الإدارة</button></div>
-<div class="card"><h3>🚚 توصيل؟</h3><p>نسق مع البائع مباشرة</p><button class="btn black" onclick="openWA('249914212487','سلام عليكم، بسال عن التوصيل')">اسأل عن التوصيل</button></div>
+<div class="card"><h3>💰 عايز تبيع؟</h3><p>انشر إعلانك مجاناً في دقيقة</p><button class="btn yellow" type="button" id="btnSell">+ أضف إعلانك</button></div>
+<div class="card"><h3>🛒 عايز تشتري؟</h3><p>اتتواصل مع البائع طوالي</p><button class="btn green" type="button" id="btnBrowse">↓ صفح الإعلانات</button></div>
+<div class="card"><h3>🛡️ ضمان سوقنا</h3><p>عمولة بعد ما تتم البيعة بس</p><a class="btn green2" id="btnAdminTop" href="https://api.whatsapp.com/send?phone=249914212487&text=%D8%B3%D9%84%D8%A7%D9%85%20%D8%B9%D9%84%D9%8A%D9%83%D9%85%D8%8C%20%D8%A7%D8%B3%D8%AA%D9%81%D8%B3%D8%A7%D8%B1%20%D8%B9%D9%86%20%D8%B6%D9%85%D8%A7%D9%86%20%D8%B3%D9%88%D9%82%D9%86%D8%A7" target="_blank" rel="noopener">واتس الإدارة</a></div>
+<div class="card"><h3>🚚 توصيل؟</h3><p>نسق مع البائع مباشرة</p><a class="btn black" id="btnDelivery" href="https://api.whatsapp.com/send?phone=249914212487&text=%D8%B3%D9%84%D8%A7%D9%85%20%D8%B9%D9%84%D9%8A%D9%83%D9%85%D8%8C%20%D8%A8%D8%B3%D8%A7%D9%84%20%D8%B9%D9%86%20%D8%A7%D9%84%D8%AA%D9%88%D8%B5%D9%8A%D9%84" target="_blank" rel="noopener">اسأل عن التوصيل</a></div>
 </div>
-
-<div class="admin"><div>📞 الإدارة: <b>0914212487</b></div><button class="btn green2" style="width:auto;padding:12px 22px" onclick="openWA('249914212487','سلام عليكم')">واتساب الإدارة</button></div>
-
+<div class="admin"><div>📞 الإدارة: <b>0914212487</b></div><a class="btn green2" id="btnAdminBox" href="https://api.whatsapp.com/send?phone=249914212487&text=%D8%B3%D9%84%D8%A7%D9%85%20%D8%B9%D9%84%D9%8A%D9%83%D9%85" target="_blank" rel="noopener" style="display:inline-block;width:auto;padding:12px 22px">واتساب الإدارة</a></div>
 <h2 class="sec" id="adsTitle">🔥 أحدث الإعلانات</h2>
+<div id="filters" style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:0 14px 12px">
+<button class="filter-btn active" type="button" onclick="setFilter('الكل',this)">الكل</button>
+<button class="filter-btn" type="button" onclick="setFilter('ضان',this)">🐑 ضان</button>
+<button class="filter-btn" type="button" onclick="setFilter('ماعز',this)">🐐 ماعز</button>
+<button class="filter-btn" type="button" onclick="setFilter('بقر',this)">🐄 بقر</button>
+<button class="filter-btn" type="button" onclick="setFilter('إبل',this)">🐪 إبل</button>
+<button class="filter-btn" type="button" onclick="setFilter('أعلاف',this)">🌾 أعلاف</button>
+<button class="filter-btn" type="button" onclick="setFilter('أدوية بيطرية',this)">💊 أدوية بيطرية</button>
+<button class="filter-btn" type="button" onclick="setFilter('أخرى',this)">أخرى</button>
+</div>
 <div id="ads"></div>
-<div id="noAds" style="text-align:center;color:#777;padding:10px">لسه مافي إعلانات، كن أول واحد يعرض 👆</div>
-
+<div id="noAds" style="text-align:center;color:#777;padding:10px">جاري تحميل الإعلانات...</div>
 <form id="sellForm">
 <h3>بيع إعلانك - مجاناً</h3>
-<input id="fTitle" placeholder="مثال: غنم بلدي - 4 راس">
+<input id="fTitle" placeholder="مثال: ضان بلدي - 4 راس">
 <input id="fPrice" type="number" placeholder="السعر - مثال: 520000">
-<input id="fCity" placeholder="المدينة - مثال: الخرطوم">
+<input id="fCity" placeholder="المدينة - مثال: كل السودان، الخرطوم، مدني...">
 <input id="fPhone" placeholder="رقم واتسابك - مثال: 0912345678">
-<div id="imgBtn" onclick="document.getElementById('imgInput').click()">📷 اختار صورة من الاستديو</div>
+<div id="imgBtn">📷 اختار صورة من الاستديو</div>
 <input type="file" id="imgInput" accept="image/*" style="display:none">
 <img id="preview">
-<select id="fType"><option>غنم</option><option>ضان</option><option>ماعز</option><option>أعلاف</option><option>أدوية بيطرية</option><option>أخرى</option></select>
+<label style="display:block;font-weight:800;margin-bottom:8px">نوع العرض - اختار أو اكتب بي يدك:</label>
+<div id="typeChips" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+<button class="type-chip" type="button" onclick="pickType('ضان',this)">🐑 ضان</button>
+<button class="type-chip" type="button" onclick="pickType('ماعز',this)">🐐 ماعز</button>
+<button class="type-chip" type="button" onclick="pickType('بقر',this)">🐄 بقر</button>
+<button class="type-chip" type="button" onclick="pickType('إبل',this)">🐪 إبل</button>
+<button class="type-chip" type="button" onclick="pickType('أعلاف',this)">🌾 أعلاف</button>
+<button class="type-chip" type="button" onclick="pickType('أدوية بيطرية',this)">💊 أدوية بيطرية</button>
+<button class="type-chip" type="button" onclick="pickType('أخرى',this)">أخرى</button>
+</div>
+<input id="fType" placeholder="اكتب النوع هنا - مثال: ضان، ماعز، بقر...">
 <textarea id="fDesc" rows="3" placeholder="وصف: العمر، الصحة، الوزن ..."></textarea>
-<button type="button" class="btn green" onclick="publishAd()">+ أضف إعلان مجاني - بيع هسي</button>
+<button type="button" class="btn green" id="publishBtn">+ أضف إعلان مجاني - بيع هسي</button>
 </form>
-
-<div id="modal" onclick="if(event.target==this)closeModal()"><div id="modalBox"><img id="mImg"><div class="p"><h3 id="mTitle"></h3><div class="price" id="mPrice"></div><p id="mMeta"></p><p id="mDesc" style="margin:8px 0;color:#444"></p><button class="btn green2" id="mWA">واتساب البائع 💬</button><button class="btn black" onclick="closeModal()">إغلاق</button></div></div></div>
-
-<button class="fixed" onclick="document.getElementById('sellForm').scrollIntoView({behavior:'smooth'})">+ أضف إعلان مجاني - بيع هسي</button>
+<div id="modal" onclick="if(event.target==this)closeModal()"><div id="modalBox"><img id="mImg"><div class="p"><h3 id="mTitle"></h3><div class="price" id="mPrice"></div><p id="mMeta"></p><p id="mDesc" style="margin:8px 0;color:#444"></p><a class="btn green2" id="mWA" href="https://api.whatsapp.com/send?phone=249914212487" target="_blank" rel="noopener">واتساب البائع 💬</a><button class="btn black" onclick="closeModal()">إغلاق</button></div></div></div>
 
 <script>
-let ads = JSON.parse(localStorage.getItem('souqna_ads')||'[]');
-let currentImg='';
-function openWA(num,msg){window.open('https://wa.me/'+num+'?text='+encodeURIComponent(msg),'_blank')}
-document.getElementById('imgInput').addEventListener('change',function(e){
-  let f=e.target.files[0]; if(!f) return;
-  let r=new FileReader(); r.onload=function(){currentImg=r.result; let p=document.getElementById('preview'); p.src=currentImg; p.style.display='block';}; r.readAsDataURL(f);
-});
-function render(){
-  let box=document.getElementById('ads'); box.innerHTML='';
-  document.getElementById('noAds').style.display = ads.length?'none':'block';
-  ads.slice().reverse().forEach((a,i)=>{
-    let realIndex = ads.length-1-i;
-    let d=document.createElement('div'); d.className='ad';
-    d.innerHTML='<img src="'+(a.img||'https://via.placeholder.com/400x300?text=سوقنا')+'"><div class="in"><b>'+a.title+'</b><div class="price">'+a.price+' جنيه</div><div class="meta">'+a.city+' • '+a.type+'</div><div class="row"><button class="view" onclick="viewAd('+realIndex+')">عرض</button><button class="wa" onclick="openWA(\'249'+a.phone.replace(/^0/,'')+'\',\'سلام عليكم، بسال عن اعلانك في سوقنا: '+a.title+'\')">واتساب</button></div></div>';
-    box.appendChild(d);
-  });
-}
-function publishAd(){
-  let title=document.getElementById('fTitle').value.trim();
-  let price=document.getElementById('fPrice').value.trim();
-  let city=document.getElementById('fCity').value.trim();
-  let phone=document.getElementById('fPhone').value.trim();
-  let type=document.getElementById('fType').value;
-  let desc=document.getElementById('fDesc').value.trim();
-  if(!title||!price||!phone){alert('اكتب العنوان والسعر ورقم الواتساب');return;}
-  ads.push({title:title,price:price,city:city||'الخرطوم',phone:phone,type:type,desc:desc,img:currentImg});
-  localStorage.setItem('souqna_ads',JSON.stringify(ads));
-  alert('تم نشر إعلانك ✅ حيظهر هسي في أحدث الإعلانات');
-  render();
-  document.getElementById('adsTitle').scrollIntoView({behavior:'smooth'});
-}
-function viewAd(i){
-  let a=ads[i]; if(!a) return;
-  document.getElementById('mImg').src=a.img||'https://via.placeholder.com/600x400?text=سوقنا';
-  document.getElementById('mTitle').innerText=a.title;
-  document.getElementById('mPrice').innerText=a.price+' جنيه';
-  document.getElementById('mMeta').innerText=a.city+' • '+a.type;
-  document.getElementById('mDesc').innerText=a.desc||'';
-  document.getElementById('mWA').onclick=function(){openWA('249'+a.phone.replace(/^0/,''),'سلام عليكم، بسال عن اعلانك في سوقنا: '+a.title)};
-  let m=document.getElementById('modal'); m.style.display='flex';
-}
-function closeModal(){document.getElementById('modal').style.display='none'}
-render();
-</script>
-</body>
-</html>
+const firebaseConfig = {
+  apiKey: "AIzaSyAV6X853x5a6OhlYbG0TT3m1PujIRn0sx0",
+  authDomain: "souqna-1ac44.firebaseapp.com",
+  projectId: "souqna-1ac44",
+  storageBucket: "souqna-1ac44.firebasestorage.app",
+  messagingSenderId: "1073552085912",
+  appId: "1:1073552085912:web:ef36a14cc3e9042571d1ed",
+  measurementId: "G-S2T9YRHTG2"
+};
+
+var db = null;
+try {
+  if (typeof firebase !== "undefined") {
+    if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+    db = firebase.firestore();
+  }
+} catch (e) {
+  db
