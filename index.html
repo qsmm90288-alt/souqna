@@ -1,12 +1,444 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>سوقنا</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>سوقنا — ماشية وأعلاف وخدمات بيطرية</title>
+  <style>
+    :root {
+      --bg: #f4f7f2;
+      --card: #ffffff;
+      --primary: #1b5e20;
+      --primary-dark: #103c14;
+      --accent: #2e7d32;
+      --whatsapp: #25d366;
+      --text: #1c241d;
+      --muted: #5c6b5e;
+      --border: #dce5dc;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding-bottom: 40px;
+    }
+
+    header {
+      background: linear-gradient(135deg, var(--primary-dark), var(--accent));
+      color: #fff;
+      padding: 20px 16px;
+      text-align: center;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+    }
+
+    header h1 {
+      font-size: 1.6rem;
+      margin-bottom: 4px;
+    }
+
+    header p {
+      font-size: 0.95rem;
+      opacity: 0.92;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 18px auto;
+      padding: 0 14px;
+    }
+
+    .status-bar {
+      background: #e8f5e9;
+      border: 1px solid #b7dfb9;
+      color: var(--primary-dark);
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      margin-bottom: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .controls {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .search-box input {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      font-size: 1rem;
+      outline: none;
+    }
+
+    .search-box input:focus {
+      border-color: var(--primary);
+    }
+
+    .filters {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .filter-btn {
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 20px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    .filter-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .add-panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 20px;
+    }
+
+    .add-panel h2 {
+      font-size: 1.1rem;
+      margin-bottom: 12px;
+      color: var(--primary-dark);
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      background: #fff;
+      color: var(--text);
+    }
+
+    textarea {
+      min-height: 70px;
+      resize: vertical;
+      margin-bottom: 12px;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-dark);
+    }
+
+    .listings {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
+    }
+
+    .badge {
+      display: inline-block;
+      background: #e8f5e9;
+      color: var(--primary-dark);
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 12px;
+      margin-bottom: 6px;
+    }
+
+    .card h3 {
+      font-size: 1.1rem;
+      margin-bottom: 4px;
+    }
+
+    .price {
+      font-weight: 800;
+      color: var(--primary);
+      font-size: 1rem;
+      margin-bottom: 6px;
+    }
+
+    .desc {
+      font-size: 0.92rem;
+      color: var(--muted);
+    }
+
+    .meta {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .wa-btn {
+      display: block;
+      text-align: center;
+      text-decoration: none;
+      background: var(--whatsapp);
+      color: #0b2e13;
+      font-weight: 700;
+      padding: 9px 12px;
+      border-radius: 8px;
+      font-size: 0.92rem;
+    }
+
+    .empty {
+      background: var(--card);
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+      padding: 24px;
+      text-align: center;
+      color: var(--muted);
+    }
+  </style>
 </head>
 <body>
-  <h1>مرحباً بكم في سوقنا</h1>
-  <p>جاري تحديث الصفحة...</p>
+  <header>
+    <h1>سوقنا</h1>
+    <p>سوق الماشية والأعلاف والخدمات البيطرية</p>
+  </header>
+
+  <main class="container">
+    <div class="status-bar">
+      <span id="statusText">جاري تحديث الصفحة...</span>
+      <span id="countText">0 إعلان</span>
+    </div>
+
+    <section class="controls">
+      <div class="search-box">
+        <input id="searchInput" type="search" placeholder="ابحث عن ماشية، أعلاف، برسيم، أو طبيب بيطري..." />
+      </div>
+      <div class="filters" id="filters">
+        <button class="filter-btn active" data-category="الكل">الكل</button>
+        <button class="filter-btn" data-category="ماشية">ماشية</button>
+        <button class="filter-btn" data-category="أعلاف">أعلاف</button>
+        <button class="filter-btn" data-category="بيطرة">بيطرة</button>
+      </div>
+    </section>
+
+    <section class="add-panel">
+      <h2>إضافة إعلان جديد</h2>
+      <form id="addForm">
+        <div class="form-grid">
+          <input id="titleInput" type="text" placeholder="عنوان الإعلان (مثال: ربطات برسيم جاف)" required />
+          <select id="categoryInput">
+            <option value="ماشية">ماشية</option>
+            <option value="أعلاف">أعلاف</option>
+            <option value="بيطرة">بيطرة</option>
+          </select>
+          <input id="priceInput" type="text" placeholder="السعر (مثال: حسب الاتفاق)" />
+          <input id="areaInput" type="text" placeholder="المنطقة (مثال: شرق النيل)" />
+          <input id="phoneInput" type="tel" placeholder="رقم واتساب (مثال: 249912345678)" required />
+        </div>
+        <textarea id="descInput" placeholder="تفاصيل إضافية عن العرض أو الخدمة..."></textarea>
+        <button class="btn-primary" type="submit">نشر الإعلان</button>
+      </form>
+    </section>
+
+    <section class="listings" id="listingsContainer"></section>
+  </main>
+
+  <script>
+    const STORAGE_KEY = "souqna_items_v1";
+    const defaultItems = [
+      {
+        id: 1,
+        title: "أعلاف وربطات جاهزة للمزارع",
+        category: "أعلاف",
+        price: "حسب الكمية",
+        area: "شرق النيل",
+        phone: "249900000000",
+        desc: "توفير أعلاف متنوعة للماشية والدواجن مع إمكانية الترتيب للاستلام."
+      },
+      {
+        id: 2,
+        title: "متابعة وعلاج بيطري للقطيع",
+        category: "بيطرة",
+        price: "تواصل للاستفسار",
+        area: "المحلية",
+        phone: "249900000000",
+        desc: "إرشاد صحي ومتابعة حالات الماشية والأغنام والدواجن."
+      },
+      {
+        id: 3,
+        title: "عروض ماشية وأغنام محلية",
+        category: "ماشية",
+        price: "بالاتفاق",
+        area: "الريف",
+        phone: "249900000000",
+        desc: "إعلانات مباشرة بين البائع والمشتري للتواصل السريع."
+      }
+    ];
+
+    let activeCategory = "الكل";
+    let items = [];
+
+    const statusText = document.getElementById("statusText");
+    const countText = document.getElementById("countText");
+    const listingsContainer = document.getElementById("listingsContainer");
+    const searchInput = document.getElementById("searchInput");
+    const filtersEl = document.getElementById("filters");
+    const addForm = document.getElementById("addForm");
+
+    function loadItems() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          items = Array.isArray(parsed) && parsed.length ? parsed : [...defaultItems];
+        } else {
+          items = [...defaultItems];
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+        }
+        statusText.textContent = "تم تحديث الصفحة بنجاح";
+      } catch (e) {
+        items = [...defaultItems];
+        statusText.textContent = "تم تحميل القائمة الافتراضية";
+      }
+      renderItems();
+    }
+
+    function cleanPhone(phone) {
+      return (phone || "").replace(/\D/g, "");
+    }
+
+    function escapeHtml(str) {
+      const div = document.createElement("div");
+      div.textContent = str || "";
+      return div.innerHTML;
+    }
+
+    function renderItems() {
+      const q = (searchInput.value || "").trim().toLowerCase();
+      const filtered = items.filter((item) => {
+        const matchCat = activeCategory === "الكل" || item.category === activeCategory;
+        const text = `${item.title} ${item.category} ${item.area} ${item.desc}`.toLowerCase();
+        const matchSearch = !q || text.includes(q);
+        return matchCat && matchSearch;
+      });
+
+      countText.textContent = `${filtered.length} إعلان`;
+
+      if (!filtered.length) {
+        listingsContainer.innerHTML = `<div class="empty">لا توجد إعلانات مطابقة للبحث أو التصنيف الحالي.</div>`;
+        return;
+      }
+
+      listingsContainer.innerHTML = filtered
+        .map((item) => {
+          const waPhone = cleanPhone(item.phone);
+          const msg = encodeURIComponent(`السلام عليكم، بخصوص إعلان (${item.title}) في سوقنا.`);
+          const waLink = waPhone ? `https://wa.me/${waPhone}?text=${msg}` : "#";
+          return `
+            <article class="card">
+              <div>
+                <span class="badge">${escapeHtml(item.category)}</span>
+                <h3>${escapeHtml(item.title)}</h3>
+                <div class="price">${escapeHtml(item.price || "حسب الاتفاق")}</div>
+                <p class="desc">${escapeHtml(item.desc || "بدون تفاصيل إضافية.")}</p>
+              </div>
+              <div>
+                <div class="meta">المنطقة: ${escapeHtml(item.area || "غير محددة")}</div>
+                <a class="wa-btn" href="${waLink}" target="_blank" rel="noopener">تواصل عبر واتساب</a>
+              </div>
+            </article>
+          `;
+        })
+        .join("");
+    }
+
+    filtersEl.addEventListener("click", (e) => {
+      const btn = e.target.closest(".filter-btn");
+      if (!btn) return;
+      document.querySelectorAll(".filter-btn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      activeCategory = btn.dataset.category;
+      renderItems();
+    });
+
+    searchInput.addEventListener("input", renderItems);
+
+    addForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const title = document.getElementById("titleInput").value.trim();
+      const category = document.getElementById("categoryInput").value;
+      const price = document.getElementById("priceInput").value.trim();
+      const area = document.getElementById("areaInput").value.trim();
+      const phone = document.getElementById("phoneInput").value.trim();
+      const desc = document.getElementById("descInput").value.trim();
+
+      if (!title || !phone) return;
+
+      const newItem = {
+        id: Date.now(),
+        title,
+        category,
+        price: price || "حسب الاتفاق",
+        area: area || "غير محددة",
+        phone,
+        desc
+      };
+
+      items.unshift(newItem);
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+      } catch (err) {
+        console.warn("تعذر الحفظ المحلي:", err);
+      }
+
+      addForm.reset();
+      statusText.textContent = "تمت إضافة الإعلان وتحديث القائمة";
+      renderItems();
+    });
+
+    document.addEventListener("DOMContentLoaded", loadItems);
+  </script>
 </body>
 </html>
