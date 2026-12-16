@@ -141,6 +141,7 @@ var currentImg='';
 var activeModalAd=null;
 
 function normPhone(num){ if(!num) return ''; var s=String(num).trim().replace(/[^0-9]/g,''); if(s.indexOf('249')===0) return s; if(s.charAt(0)==='0') return '249'+s.slice(1); return '249'+s; }
+function openWA(num,msg){ var n=normPhone(num); if(!n){ alert('مافي رقم واتساب'); return; } var url='https://api.whatsapp.com/send?phone='+n+'&text='+encodeURIComponent(msg||'سلام عليكم'); window.open(url,'_blank'); }
 function goToSell(){ var f=document.getElementById('sellForm'); if(!f) return; f.scrollIntoView({behavior:'smooth',block:'start'}); f.classList.add('highlight'); setTimeout(function(){f.classList.remove('highlight');},2000); setTimeout(function(){var el=document.getElementById('fTitle'); if(el) el.focus();},600); }
 function pickType(tp,btn){ document.getElementById('fType').value=tp; var all=document.querySelectorAll('.type-chip'); for(var i=0;i<all.length;i++) all[i].classList.remove('selected'); if(btn) btn.classList.add('selected'); }
 function setFilter(tp,btn){ curFilter=tp; var all=document.querySelectorAll('.filter-btn'); for(var i=0;i<all.length;i++) all[i].classList.remove('active'); if(btn) btn.classList.add('active'); render(); }
@@ -343,4 +344,4 @@ if(db){
 }
 </script>
 </body>
-</html>
+  </html>
