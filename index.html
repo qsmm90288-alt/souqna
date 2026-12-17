@@ -211,6 +211,7 @@ let editingImg = "";
 let pendingPinAction = null;
 let adsSyncedOnce = false;
 let visitsSyncedOnce = false;
+let currentModalAd = null;
 
 function norm(a) {
   if (!a) return null;
@@ -228,6 +229,7 @@ function norm(a) {
     type: String(a.type || a.category || a.kind || a.section || "أخرى").trim(),
     desc: String(a.desc || a.description || a.details || "").trim(),
     img: String(a.img || a.image || a.imageUrl || a.photo || "").trim(),
+    clicksCount: Number(a.clicksCount || 0) || 0,
     createdAtMs: createdAtMs
   };
 }
@@ -283,6 +285,64 @@ function normPhone(num) {
   if (s.startsWith("249")) return s;
   if (s.startsWith("0")) return "249" + s.slice(1);
   return "249" + s;
+}
+
+function buildSellerWhatsAppUrl(ad) {
+  const wnum = normPhone(ad && ad.phone);
+  const priceText = (ad && ad.price) ? `\n- السعر: ${ad.price} جنيه` : "";
+  const titleText = (ad && ad.title) ? ad.title : "إعلانكم";
+  const msg = `سلام عليكم، شاهدت إعلانكم في منصة سوقنا:\n- ${titleText}${priceText}\nهل ما زال متاحاً؟`;
+  return wnum
+    ? "https://api.whatsapp.com/send?phone=" + wnum + "&text=" + encodeURIComponent(msg)
+    : "https://api.whatsapp.com/send?phone=249914212487";
+}
+
+// تتبع النقرات والتواصل في Firestore
+async function trackContactClick(ad, contactType = "whatsapp", source = "card") {
+  const nowMs = Date.now();
+  const adId = ad && ad.id ? String(ad.id) : "";
+  const adTitle = ad && ad.title ? String(ad.title) : "تواصل عام";
+  const sellerPhone = ad && ad.phone ? String(ad.phone) : "249914212487";
+  const price = ad && ad.price ? String(ad.price) : "";
+  const city = ad && ad.city ? String(ad.city) : "";
+
+  if (ad && adId) {
+    ad.clicksCount = (Number(ad.clicksCount) || 0) + 1;
+    saveLocal();
+  }
+
+  if (!db) return;
+
+  try {
+    const logData = {
+      adId: adId || "غير محدد",
+      adTitle: adTitle,
+      sellerPhone: sellerPhone,
+      price: price,
+      city: city,
+      contactType: contactType, // "whatsapp" | "admin_contact"
+      source: source, // "card" | "modal" | "admin_box" | "delivery_box" | "guarantee_box"
+      clickedAtMs: nowMs,
+      clickedAt: firebase.firestore && firebase.firestore.FieldValue
+        ? firebase.firestore.FieldValue.serverTimestamp()
+        : new Date(nowMs).toISOString(),
+      status: "pending" // "pending" | "sold_pending_commission" | "sold_paid" | "not_sold"
+    };
+
+    await db.collection("contact_logs").add(logData);
+
+    if (adId && firebase.firestore && firebase.firestore.FieldValue) {
+      await db.collection("ads").doc(adId).set(
+        {
+          clicksCount: firebase.firestore.FieldValue.increment(1),
+          lastContactAtMs: nowMs
+        },
+        { merge: true }
+      ).catch(() => {});
+    }
+  } catch (err) {
+    console.error("Contact click tracking error:", err);
+  }
 }
 
 function compressImage(file, maxW, quality, callback) {
@@ -363,6 +423,7 @@ function setFilter(tp, btn) {
 
 function closeModal() {
   document.getElementById("modal").style.display = "none";
+  currentModalAd = null;
 }
 
 function closeEditModal() {
@@ -378,6 +439,8 @@ function viewAd(realIndex) {
     alert("العرض دا ما اتلقى، حدّث الصفحة وحاول تاني");
     return;
   }
+  currentModalAd = a;
+
   const mi = document.getElementById("mImg");
   mi.onerror = function () {
     this.onerror = null;
@@ -391,10 +454,7 @@ function viewAd(realIndex) {
   document.getElementById("mDesc").innerText = a.desc || "";
 
   const mwa = document.getElementById("mWA");
-  const mnum = normPhone(a.phone);
-  mwa.href = mnum
-    ? "https://api.whatsapp.com/send?phone=" + mnum + "&text=" + encodeURIComponent("سلام عليكم، بسال عن اعلانك في سوقنا: " + a.title)
-    : "https://api.whatsapp.com/send?phone=249914212487";
+  mwa.href = buildSellerWhatsAppUrl(a);
 
   document.getElementById("modal").style.display = "flex";
 }
@@ -581,10 +641,10 @@ function render() {
     bw.textContent = "واتساب";
     bw.target = "_blank";
     bw.rel = "noopener";
-    const wnum = normPhone(a.phone);
-    bw.href = wnum
-      ? "https://api.whatsapp.com/send?phone=" + wnum + "&text=" + encodeURIComponent("سلام عليكم، بسال عن اعلانك في سوقنا: " + a.title)
-      : "#";
+    bw.href = buildSellerWhatsAppUrl(a);
+    bw.addEventListener("click", () => {
+      trackContactClick(a, "whatsapp", "card");
+    });
 
     row.appendChild(bv);
     row.appendChild(bw);
@@ -668,6 +728,7 @@ function publishAd() {
     type,
     desc,
     img: currentImg || "",
+    clicksCount: 0,
     createdAtMs: nowMs,
     createdAt: db && firebase.firestore && firebase.firestore.FieldValue
       ? firebase.firestore.FieldValue.serverTimestamp()
@@ -765,6 +826,9 @@ function bind(id, fn) {
 
 bind("btnSell", goToSell);
 bind("btnBrowse", () => document.getElementById("adsTitle").scrollIntoView({ behavior: "smooth" }));
+bind("btnAdminTop", () => trackContactClick({ id: "admin", title: "استفسار ضمان سوقنا", phone: "249914212487" }, "admin_contact", "guarantee_box"));
+bind("btnDelivery", () => trackContactClick({ id: "delivery", title: "استفسار توصيل", phone: "249914212487" }, "admin_contact", "delivery_box"));
+bind("btnAdminBox", () => trackContactClick({ id: "admin_box", title: "تواصل واتساب الإدارة", phone: "249914212487" }, "admin_contact", "admin_box"));
 bind("imgBtn", () => document.getElementById("imgInput").click());
 bind("publishBtn", publishAd);
 bind("closeModalBtn", closeModal);
@@ -773,6 +837,15 @@ bind("cancelPinBtn", closePinModal);
 bind("editImgBtn", () => document.getElementById("editImgInput").click());
 bind("saveEditBtn", saveEditedAd);
 bind("cancelEditBtn", closeEditModal);
+
+const modalWaBtn = document.getElementById("mWA");
+if (modalWaBtn) {
+  modalWaBtn.addEventListener("click", () => {
+    if (currentModalAd) {
+      trackContactClick(currentModalAd, "whatsapp", "modal");
+    }
+  });
+}
 
 document.getElementById("pinInput").addEventListener("keydown", (e) => {
   if (e.key === "Enter") {
