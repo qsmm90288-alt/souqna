@@ -209,8 +209,8 @@ let currentImg = "";
 let editingIndex = -1;
 let editingImg = "";
 let pendingPinAction = null;
-let adsLoadedFromDb = false;
-let visitsLoadedFromDb = false;
+let adsSyncedOnce = false;
+let visitsSyncedOnce = false;
 
 function norm(a) {
   if (!a) return null;
@@ -260,10 +260,10 @@ function saveLocal() {
   }
 }
 
-function renderVisitsCounter(val) {
-  const numeric = Number(val);
-  if (!Number.isFinite(numeric)) return;
-  visits = numeric;
+function setVisitsDisplay(val) {
+  const n = Number(val);
+  if (!Number.isFinite(n) || n < 0) return;
+  visits = Math.max(visits, n);
   try {
     localStorage.setItem("souqna_visits", String(visits));
   } catch (e) {}
@@ -271,9 +271,9 @@ function renderVisitsCounter(val) {
   if (el) el.textContent = visits.toLocaleString("en-US");
 }
 
-function updateAdsCounter(shownCount) {
+function setAdsCountDisplay(count) {
   const el = document.getElementById("adsCount");
-  if (el) el.textContent = Number(shownCount || 0).toLocaleString("en-US");
+  if (el) el.textContent = Number(count || 0).toLocaleString("en-US");
 }
 
 function normPhone(num) {
@@ -530,7 +530,7 @@ function render() {
 
   const sorted = sortAdsDesc(ads);
   const list = curFilter === "الكل" ? sorted : sorted.filter(a => a.type === curFilter);
-  updateAdsCounter(list.length);
+  setAdsCountDisplay(list.length);
 
   const no = document.getElementById("noAds");
   no.style.display = list.length ? "none" : "block";
@@ -716,10 +716,10 @@ function publishAd() {
 }
 
 function trackAndListenVisits() {
-  renderVisitsCounter(visits);
+  setVisitsDisplay(visits);
 
   if (!db) {
-    renderVisitsCounter(visits + 1);
+    setVisitsDisplay(visits + 1);
     return;
   }
 
@@ -730,24 +730,29 @@ function trackAndListenVisits() {
 
   visitRef.set({ count: incVal }, { merge: true }).catch((err) => {
     console.error("Visits increment error:", err);
-    if (!visitsLoadedFromDb) {
-      renderVisitsCounter(visits + 1);
+    if (!visitsSyncedOnce) {
+      setVisitsDisplay(visits + 1);
     }
   });
 
   visitRef.onSnapshot(
     (doc) => {
-      visitsLoadedFromDb = true;
       if (doc.exists && typeof doc.data().count === "number") {
-        renderVisitsCounter(doc.data().count);
-      } else {
-        renderVisitsCounter(visits);
+        visitsSyncedOnce = true;
+        visits = doc.data().count;
+        try {
+          localStorage.setItem("souqna_visits", String(visits));
+        } catch (e) {}
+        const el = document.getElementById("visitsCount");
+        if (el) el.textContent = visits.toLocaleString("en-US");
+      } else if (!visitsSyncedOnce) {
+        setVisitsDisplay(visits);
       }
     },
     (err) => {
       console.error("Visits snapshot error:", err);
-      if (!visitsLoadedFromDb) {
-        renderVisitsCounter(visits);
+      if (!visitsSyncedOnce) {
+        setVisitsDisplay(visits);
       }
     }
   );
@@ -831,21 +836,24 @@ trackAndListenVisits();
 if (db) {
   db.collection("ads").onSnapshot(
     function (snap) {
-      adsLoadedFromDb = true;
       const fromDb = [];
       snap.forEach(function (doc) {
         const d = norm({ id: doc.id, ...doc.data() });
         if (d) fromDb.push(d);
       });
-      ads = sortAdsDesc(fromDb);
-      saveLocal();
-      render();
+
+      if (fromDb.length > 0 || adsSyncedOnce) {
+        adsSyncedOnce = true;
+        ads = sortAdsDesc(fromDb);
+        saveLocal();
+        render();
+      } else if (ads.length > 0) {
+        render();
+      }
     },
     function (err) {
       console.error("Firestore snapshot error:", err);
-      if (!adsLoadedFromDb) {
-        render();
-      }
+      render();
     }
   );
 }
