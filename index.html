@@ -88,7 +88,7 @@ input,select,textarea{width:100%;padding:13px;border:1px solid #ddd;border-radiu
 
 <div class="stats-bar">
   <div class="stat-box"><small>📦 عدد المعروض</small><b id="adsCount">0</b></div>
-  <div class="stat-box"><small>👥 عدد الزوار</small><b id="visitsCount">1</b></div>
+  <div class="stat-box"><small>👥 عدد الزوار</small><b id="visitsCount">0</b></div>
 </div>
 
 <div class="grid">
@@ -247,7 +247,7 @@ const PLACEHOLDER_IMG = "data:image/svg+xml;charset=UTF-8," + encodeURIComponent
 );
 
 let ads = [];
-let visits = 1;
+let visits = 0;
 let curFilter = "الكل";
 let currentImg = "";
 let editingIndex = -1;
@@ -292,10 +292,10 @@ function loadLocal() {
     ads = [];
   }
   try {
-    const savedVisits = Number(localStorage.getItem("souqna_visits") || "1");
-    visits = Number.isFinite(savedVisits) && savedVisits >= 1 ? savedVisits : 1;
+    const savedVisits = Number(localStorage.getItem("souqna_visits") || "0");
+    visits = Number.isFinite(savedVisits) && savedVisits >= 0 ? Math.floor(savedVisits) : 0;
   } catch (e) {
-    visits = 1;
+    visits = 0;
   }
 }
 
@@ -311,8 +311,8 @@ function saveLocal() {
 
 function setVisitsDisplay(val) {
   const n = Number(val);
-  const safeVal = Number.isFinite(n) && n >= 1 ? Math.floor(n) : Math.max(1, visits);
-  visits = Math.max(visits, safeVal, 1);
+  if (!Number.isFinite(n) || n < 0) return;
+  visits = Math.floor(n);
   try {
     localStorage.setItem("souqna_visits", String(visits));
   } catch (e) {}
@@ -944,48 +944,39 @@ function publishAd() {
 }
 
 function trackAndListenVisits() {
-  // عرض فوري ومضمون منذ اللحظة الأولى حتى لا يختفي أبداً
-  setVisitsDisplay(visits);
+  const nextLocalVisits = visits + 1;
+  setVisitsDisplay(nextLocalVisits);
 
-  if (!db) {
-    setVisitsDisplay(visits + 1);
-    return;
-  }
+  if (!db) return;
 
   const visitRef = db.collection("stats").doc("visits");
   const incVal = firebase.firestore && firebase.firestore.FieldValue
     ? firebase.firestore.FieldValue.increment(1)
-    : (visits + 1);
+    : nextLocalVisits;
 
   visitRef.set({ count: incVal }, { merge: true }).catch((err) => {
     console.error("Visits increment error:", err);
-    if (!visitsSyncedOnce) {
-      setVisitsDisplay(visits + 1);
-    }
   });
 
   visitRef.onSnapshot(
     (doc) => {
-      if (doc.exists && typeof doc.data().count === "number" && doc.data().count >= 1) {
+      if (doc.exists && typeof doc.data().count === "number") {
         visitsSyncedOnce = true;
         setVisitsDisplay(doc.data().count);
-      } else {
-        // لو الوثيقة غير موجودة أو فارغة، نثبت القيمة الحالية ولا نتركها تختفي
-        setVisitsDisplay(visits);
-        visitRef.set({ count: visits }, { merge: true }).catch(() => {});
+      } else if (!visitsSyncedOnce) {
+        setVisitsDisplay(nextLocalVisits);
       }
     },
     (err) => {
       console.error("Visits snapshot error:", err);
-      setVisitsDisplay(visits);
+      setVisitsDisplay(nextLocalVisits);
     }
   );
 }
 
-// ضمان بقاء عدد الزوار ظاهراً حتى لو حصل أي إعادة رسم أو خطأ
 setInterval(() => {
   const el = document.getElementById("visitsCount");
-  if (el && (!el.textContent || el.textContent.trim() === "" || el.textContent.trim() === "0")) {
+  if (el && (!el.textContent || el.textContent.trim() === "")) {
     setVisitsDisplay(visits);
   }
 }, 1500);
@@ -1108,4 +1099,4 @@ if (db) {
 }
 </script>
 </body>
-  </html>
+</html>
