@@ -505,4 +505,607 @@ function renderAdminLogs() {
       opt.value = st.v;
       opt.textContent = st.t;
       if ((item.status || "pending") === st.v) opt.selected = true;
-      sel.appendChild(
+      sel.appendChild(opt);
+    });
+
+    sel.addEventListener("change", () => {
+      const newStatus = sel.value;
+      item.status = newStatus;
+      renderAdminLogs();
+      if (db && item.id) {
+        db.collection("contact_logs").doc(item.id).update({ status: newStatus }).catch(err => {
+          console.error("Status update error:", err);
+        });
+      }
+    });
+
+    div.appendChild(titleB);
+    div.appendChild(metaDiv);
+    div.appendChild(sel);
+    listEl.appendChild(div);
+  });
+}
+
+function openAdminLogsModal() {
+  document.getElementById("logsModal").style.display = "flex";
+  const listEl = document.getElementById("logsList");
+  listEl.innerHTML = '<p style="color:#666;font-size:13px">جارٍ تحميل السجلات...</p>';
+
+  if (!db) {
+    adminLogsCache = [];
+    renderAdminLogs();
+    return;
+  }
+
+  db.collection("contact_logs")
+    .orderBy("clickedAtMs", "desc")
+    .limit(40)
+    .get()
+    .then(snap => {
+      const rows = [];
+      snap.forEach(doc => {
+        rows.push({ id: doc.id, ...doc.data() });
+      });
+      adminLogsCache = rows;
+      renderAdminLogs();
+    })
+    .catch(err => {
+      console.error("Fetch logs error:", err);
+      listEl.innerHTML = '<p style="color:#dc2626;font-size:13px">تعذر جلب السجلات من فايربيس هسي.</p>';
+    });
+}
+
+function goToSell() {
+  const f = document.getElementById("sellForm");
+  if (!f) return;
+  f.scrollIntoView({ behavior: "smooth", block: "start" });
+  f.classList.add("highlight");
+  setTimeout(() => f.classList.remove("highlight"), 2000);
+  setTimeout(() => {
+    const el = document.getElementById("fTitle");
+    if (el) el.focus();
+  }, 600);
+}
+
+function pickType(tp, btn) {
+  document.getElementById("fType").value = tp;
+  document.querySelectorAll(".type-chip").forEach(c => c.classList.remove("selected"));
+  if (btn) btn.classList.add("selected");
+}
+
+function setFilter(tp, btn) {
+  curFilter = tp;
+  document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+  if (btn) btn.classList.add("active");
+  render();
+}
+
+function closeModal() {
+  document.getElementById("modal").style.display = "none";
+  currentModalAd = null;
+}
+
+function closeEditModal() {
+  document.getElementById("editModal").style.display = "none";
+  editingIndex = -1;
+  editingImg = "";
+  document.getElementById("editImgInput").value = "";
+}
+
+function viewAd(realIndex) {
+  const a = ads[realIndex];
+  if (!a) {
+    alert("العرض دا ما اتلقى، حدّث الصفحة وحاول تاني");
+    return;
+  }
+  currentModalAd = a;
+
+  const mi = document.getElementById("mImg");
+  mi.onerror = function () {
+    this.onerror = null;
+    this.src = PLACEHOLDER_IMG;
+  };
+  mi.src = a.img || PLACEHOLDER_IMG;
+
+  document.getElementById("mTitle").innerText = a.title;
+  document.getElementById("mPrice").innerText = (a.price || "") + " جنيه";
+  document.getElementById("mMeta").innerText = (a.city || "") + " • " + (a.type || "");
+  document.getElementById("mDesc").innerText = a.desc || "";
+
+  const mwa = document.getElementById("mWA");
+  mwa.href = buildSellerWhatsAppUrl(a);
+
+  document.getElementById("modal").style.display = "flex";
+}
+
+function openEditAd(realIndex) {
+  const a = ads[realIndex];
+  if (!a) {
+    alert("تعذر العثور على الإعلان للتعديل");
+    return;
+  }
+  editingIndex = realIndex;
+  editingImg = a.img || "";
+
+  document.getElementById("eTitle").value = a.title || "";
+  document.getElementById("ePrice").value = a.price || "";
+  document.getElementById("eCity").value = a.city || "";
+  document.getElementById("ePhone").value = a.phone || "";
+  document.getElementById("eType").value = a.type || "أخرى";
+  document.getElementById("eDesc").value = a.desc || "";
+
+  const pv = document.getElementById("editPreview");
+  if (editingImg) {
+    pv.src = editingImg;
+    pv.style.display = "block";
+  } else {
+    pv.src = "";
+    pv.style.display = "none";
+  }
+
+  document.getElementById("editModal").style.display = "flex";
+}
+
+function saveEditedAd() {
+  if (editingIndex < 0 || !ads[editingIndex]) return;
+  const target = ads[editingIndex];
+
+  const title = document.getElementById("eTitle").value.trim();
+  const price = document.getElementById("ePrice").value.trim();
+  const city = document.getElementById("eCity").value.trim() || "كل السودان";
+  const phone = document.getElementById("ePhone").value.trim();
+  const type = document.getElementById("eType").value.trim() || "أخرى";
+  const desc = document.getElementById("eDesc").value.trim();
+
+  if (!title || !price || !phone) {
+    alert("اكتب العنوان والسعر ورقم الواتساب");
+    return;
+  }
+  if (String(phone).replace(/\D/g, "").length < 9) {
+    alert("رقم الواتساب ناقص - اكتبو كامل زي 0912345678");
+    return;
+  }
+  if (Number(price) <= 0) {
+    alert("اكتب سعر صحيح");
+    return;
+  }
+
+  const updatedFields = {
+    title,
+    price,
+    city,
+    phone,
+    type,
+    desc,
+    img: editingImg || ""
+  };
+
+  const btn = document.getElementById("saveEditBtn");
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "جارٍ الحفظ...";
+  }
+
+  function finishEdit(msg) {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = "حفظ التعديلات ✅";
+    }
+    ads[editingIndex] = norm({ ...target, ...updatedFields });
+    saveLocal();
+    closeEditModal();
+    render();
+    alert(msg);
+  }
+
+  if (!db || !target.id) {
+    finishEdit("تم تحديث الإعلان ✅");
+    return;
+  }
+
+  db.collection("ads").doc(target.id).update(updatedFields)
+    .then(() => finishEdit("تم حفظ التعديلات بنجاح ✅"))
+    .catch((err) => {
+      console.error("Firestore update error:", err);
+      finishEdit("تم التحديث محلياً، لكن تعذر الحفظ في فايربيس هسي");
+    });
+}
+
+function deleteAd(realIndex) {
+  const target = ads[realIndex];
+  if (!target) return;
+
+  const ok = confirm("هل أنت متأكد من حذف الإعلان: «" + target.title + "»؟");
+  if (!ok) return;
+
+  function removeLocally(msg) {
+    ads.splice(realIndex, 1);
+    saveLocal();
+    render();
+    alert(msg);
+  }
+
+  if (!db || !target.id) {
+    removeLocally("تم حذف الإعلان ✅");
+    return;
+  }
+
+  db.collection("ads").doc(target.id).delete()
+    .then(() => {
+      ads = ads.filter(x => x.id !== target.id);
+      saveLocal();
+      render();
+      alert("تم حذف الإعلان نهائياً ✅");
+    })
+    .catch((err) => {
+      console.error("Firestore delete error:", err);
+      removeLocally("تم حذف الإعلان محلياً، لكن تعذر حذفه من فايربيس هسي");
+    });
+}
+
+function render() {
+  const box = document.getElementById("ads");
+  box.innerHTML = "";
+
+  const sorted = sortAdsDesc(ads);
+  const list = curFilter === "الكل" ? sorted : sorted.filter(a => a.type === curFilter);
+  setAdsCountDisplay(list.length);
+
+  const no = document.getElementById("noAds");
+  no.style.display = list.length ? "none" : "block";
+  no.innerText = list.length
+    ? ""
+    : (curFilter === "الكل"
+        ? "لسه مافي إعلانات، كن أول واحد يعرض 👆"
+        : "مافي إعلانات في قسم " + curFilter + " لسه");
+
+  list.forEach(a => {
+    const realIndex = ads.indexOf(a);
+    const d = document.createElement("div");
+    d.className = "ad";
+
+    const img = document.createElement("img");
+    img.src = a.img || PLACEHOLDER_IMG;
+    img.alt = a.title;
+    img.onerror = function () {
+      this.onerror = null;
+      this.src = PLACEHOLDER_IMG;
+    };
+
+    const inn = document.createElement("div");
+    inn.className = "in";
+
+    const b = document.createElement("b");
+    b.textContent = a.title;
+
+    const pr = document.createElement("div");
+    pr.className = "price";
+    pr.textContent = (a.price || "") + " جنيه";
+
+    const mt = document.createElement("div");
+    mt.className = "meta";
+    mt.textContent = (a.city || "") + " • " + (a.type || "");
+
+    const row = document.createElement("div");
+    row.className = "row";
+
+    const bv = document.createElement("button");
+    bv.className = "view";
+    bv.type = "button";
+    bv.textContent = "عرض";
+    bv.addEventListener("click", () => viewAd(realIndex));
+
+    const bw = document.createElement("a");
+    bw.className = "wa";
+    bw.textContent = "واتساب";
+    bw.target = "_blank";
+    bw.rel = "noopener";
+    bw.href = buildSellerWhatsAppUrl(a);
+    bw.addEventListener("click", () => {
+      trackContactClick(a, "whatsapp", "card");
+    });
+
+    row.appendChild(bv);
+    row.appendChild(bw);
+
+    const manageRow = document.createElement("div");
+    manageRow.className = "manage-row";
+
+    const be = document.createElement("button");
+    be.className = "blue";
+    be.type = "button";
+    be.textContent = "✏️ تعديل";
+    be.addEventListener("click", () => {
+      requestAdminPin("تعديل الإعلان", () => openEditAd(realIndex));
+    });
+
+    const bd = document.createElement("button");
+    bd.className = "red";
+    bd.type = "button";
+    bd.textContent = "🗑️ حذف";
+    bd.addEventListener("click", () => {
+      requestAdminPin("حذف الإعلان", () => deleteAd(realIndex));
+    });
+
+    manageRow.appendChild(be);
+    manageRow.appendChild(bd);
+
+    inn.appendChild(b);
+    inn.appendChild(pr);
+    inn.appendChild(mt);
+    inn.appendChild(row);
+    inn.appendChild(manageRow);
+
+    d.appendChild(img);
+    d.appendChild(inn);
+    box.appendChild(d);
+  });
+}
+
+function resetSellForm() {
+  document.getElementById("sellForm").reset();
+  currentImg = "";
+  const pv = document.getElementById("preview");
+  if (pv) {
+    pv.src = "";
+    pv.style.display = "none";
+  }
+  document.querySelectorAll(".type-chip").forEach(c => c.classList.remove("selected"));
+  curFilter = "الكل";
+  document.querySelectorAll(".filter-btn").forEach(c => c.classList.remove("active"));
+  const allBtn = document.querySelector('.filter-btn[data-filter="الكل"]');
+  if (allBtn) allBtn.classList.add("active");
+}
+
+function publishAd() {
+  const title = document.getElementById("fTitle").value.trim();
+  const price = document.getElementById("fPrice").value.trim();
+  const city = document.getElementById("fCity").value.trim();
+  const phone = document.getElementById("fPhone").value.trim();
+  const type = document.getElementById("fType").value.trim() || "أخرى";
+  const desc = document.getElementById("fDesc").value.trim();
+  const pledgeChecked = document.getElementById("commissionPledge").checked;
+
+  if (!title || !price || !phone) {
+    alert("اكتب العنوان والسعر ورقم الواتساب");
+    return;
+  }
+  if (String(phone).replace(/\D/g, "").length < 9) {
+    alert("رقم الواتساب ناقص - اكتبو كامل زي 0912345678");
+    return;
+  }
+  if (Number(price) <= 0) {
+    alert("اكتب سعر صحيح");
+    return;
+  }
+  if (!pledgeChecked) {
+    alert("يرجى الموافقة على تعهد عمولة المنصة (2% بعد البيع) قبل نشر الإعلان");
+    return;
+  }
+
+  const nowMs = Date.now();
+  const adData = {
+    title,
+    price,
+    city: city || "كل السودان",
+    phone,
+    type,
+    desc,
+    img: currentImg || "",
+    clicksCount: 0,
+    commissionPledgeAccepted: true,
+    commissionRate: COMMISSION_RATE,
+    pledgedAtMs: nowMs,
+    createdAtMs: nowMs,
+    createdAt: db && firebase.firestore && firebase.firestore.FieldValue
+      ? firebase.firestore.FieldValue.serverTimestamp()
+      : nowMs
+  };
+
+  const btn = document.getElementById("publishBtn");
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "جارٍ النشر...";
+  }
+
+  function finishUI(msg) {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = "+ أضف إعلان مجاني - بيع هسي";
+    }
+    resetSellForm();
+    render();
+    alert(msg);
+    document.getElementById("adsTitle").scrollIntoView({ behavior: "smooth" });
+  }
+
+  if (!db) {
+    ads.push(norm(adData));
+    saveLocal();
+    finishUI("تم حفظ إعلانك محلياً ✅");
+    return;
+  }
+
+  db.collection("ads").add(adData)
+    .then(docRef => {
+      const localCopy = norm({ ...adData, id: docRef.id, createdAtMs: nowMs });
+      if (!ads.some(x => x.id === docRef.id)) {
+        ads.push(localCopy);
+      }
+      saveLocal();
+      finishUI("تم نشر إعلانك بنجاح على سوقنا ✅");
+    })
+    .catch(err => {
+      console.error("Firestore add error:", err);
+      ads.push(norm(adData));
+      saveLocal();
+      finishUI("تم حفظ الإعلان محلياً، لكن تعذر رفعه لفايربيس هسي");
+    });
+}
+
+function trackAndListenVisits() {
+  // عرض فوري ومضمون منذ اللحظة الأولى حتى لا يختفي أبداً
+  setVisitsDisplay(visits);
+
+  if (!db) {
+    setVisitsDisplay(visits + 1);
+    return;
+  }
+
+  const visitRef = db.collection("stats").doc("visits");
+  const incVal = firebase.firestore && firebase.firestore.FieldValue
+    ? firebase.firestore.FieldValue.increment(1)
+    : (visits + 1);
+
+  visitRef.set({ count: incVal }, { merge: true }).catch((err) => {
+    console.error("Visits increment error:", err);
+    if (!visitsSyncedOnce) {
+      setVisitsDisplay(visits + 1);
+    }
+  });
+
+  visitRef.onSnapshot(
+    (doc) => {
+      if (doc.exists && typeof doc.data().count === "number" && doc.data().count >= 1) {
+        visitsSyncedOnce = true;
+        setVisitsDisplay(doc.data().count);
+      } else {
+        // لو الوثيقة غير موجودة أو فارغة، نثبت القيمة الحالية ولا نتركها تختفي
+        setVisitsDisplay(visits);
+        visitRef.set({ count: visits }, { merge: true }).catch(() => {});
+      }
+    },
+    (err) => {
+      console.error("Visits snapshot error:", err);
+      setVisitsDisplay(visits);
+    }
+  );
+}
+
+// ضمان بقاء عدد الزوار ظاهراً حتى لو حصل أي إعادة رسم أو خطأ
+setInterval(() => {
+  const el = document.getElementById("visitsCount");
+  if (el && (!el.textContent || el.textContent.trim() === "" || el.textContent.trim() === "0")) {
+    setVisitsDisplay(visits);
+  }
+}, 1500);
+
+function bind(id, fn) {
+  const el = document.getElementById(id);
+  if (el) el.addEventListener("click", fn);
+}
+
+bind("btnSell", goToSell);
+bind("btnBrowse", () => document.getElementById("adsTitle").scrollIntoView({ behavior: "smooth" }));
+bind("btnAdminTop", () => trackContactClick({ id: "admin", title: "استفسار ضمان سوقنا", phone: "249914212487" }, "admin_contact", "guarantee_box"));
+bind("btnDelivery", () => trackContactClick({ id: "delivery", title: "استفسار توصيل", phone: "249914212487" }, "admin_contact", "delivery_box"));
+bind("btnAdminBox", () => trackContactClick({ id: "admin_box", title: "تواصل واتساب الإدارة", phone: "249914212487" }, "admin_contact", "admin_box"));
+bind("btnOpenLogs", () => requestAdminPin("متابعة العمولات", openAdminLogsModal));
+bind("closeLogsBtn", closeLogsModal);
+bind("imgBtn", () => document.getElementById("imgInput").click());
+bind("publishBtn", publishAd);
+bind("closeModalBtn", closeModal);
+bind("confirmPinBtn", submitPin);
+bind("cancelPinBtn", closePinModal);
+bind("editImgBtn", () => document.getElementById("editImgInput").click());
+bind("saveEditBtn", saveEditedAd);
+bind("cancelEditBtn", closeEditModal);
+
+const modalWaBtn = document.getElementById("mWA");
+if (modalWaBtn) {
+  modalWaBtn.addEventListener("click", () => {
+    if (currentModalAd) {
+      trackContactClick(currentModalAd, "whatsapp", "modal");
+    }
+  });
+}
+
+document.getElementById("pinInput").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") {
+    e.preventDefault();
+    submitPin();
+  }
+});
+
+document.getElementById("modal").addEventListener("click", (e) => {
+  if (e.target === e.currentTarget) closeModal();
+});
+document.getElementById("pinModal").addEventListener("click", (e) => {
+  if (e.target === e.currentTarget) closePinModal();
+});
+document.getElementById("editModal").addEventListener("click", (e) => {
+  if (e.target === e.currentTarget) closeEditModal();
+});
+document.getElementById("logsModal").addEventListener("click", (e) => {
+  if (e.target === e.currentTarget) closeLogsModal();
+});
+
+document.querySelectorAll(".filter-btn").forEach(btn => {
+  btn.addEventListener("click", () => setFilter(btn.dataset.filter, btn));
+});
+
+document.querySelectorAll(".type-chip").forEach(chip => {
+  chip.addEventListener("click", () => pickType(chip.dataset.type, chip));
+});
+
+document.getElementById("imgInput").addEventListener("change", function (e) {
+  const f = e.target.files[0];
+  if (!f) return;
+  compressImage(f, 700, 0.65, (dataUrl) => {
+    if (!dataUrl) {
+      e.target.value = "";
+      return;
+    }
+    currentImg = dataUrl;
+    const p = document.getElementById("preview");
+    p.src = currentImg;
+    p.style.display = "block";
+  });
+});
+
+document.getElementById("editImgInput").addEventListener("change", function (e) {
+  const f = e.target.files[0];
+  if (!f) return;
+  compressImage(f, 700, 0.65, (dataUrl) => {
+    if (!dataUrl) {
+      e.target.value = "";
+      return;
+    }
+    editingImg = dataUrl;
+    const p = document.getElementById("editPreview");
+    p.src = editingImg;
+    p.style.display = "block";
+  });
+});
+
+loadLocal();
+render();
+trackAndListenVisits();
+
+if (db) {
+  db.collection("ads").onSnapshot(
+    function (snap) {
+      const fromDb = [];
+      snap.forEach(function (doc) {
+        const d = norm({ id: doc.id, ...doc.data() });
+        if (d) fromDb.push(d);
+      });
+
+      if (fromDb.length > 0 || adsSyncedOnce) {
+        adsSyncedOnce = true;
+        ads = sortAdsDesc(fromDb);
+        saveLocal();
+        render();
+      } else if (ads.length > 0) {
+        render();
+      }
+    },
+    function (err) {
+      console.error("Firestore snapshot error:", err);
+      render();
+    }
+  );
+}
+</script>
+</body>
+  </html>
