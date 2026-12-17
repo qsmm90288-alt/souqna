@@ -254,7 +254,6 @@ let editingIndex = -1;
 let editingImg = "";
 let pendingPinAction = null;
 let adsSyncedOnce = false;
-let visitsSyncedOnce = false;
 let currentModalAd = null;
 let adminLogsCache = [];
 
@@ -312,7 +311,7 @@ function saveLocal() {
 function setVisitsDisplay(val) {
   const n = Number(val);
   if (!Number.isFinite(n) || n < 0) return;
-  visits = Math.floor(n);
+  visits = Math.max(visits, Math.floor(n));
   try {
     localStorage.setItem("souqna_visits", String(visits));
   } catch (e) {}
@@ -465,7 +464,7 @@ function renderAdminLogs() {
 
   let soldCommissionSum = 0;
   adminLogsCache.forEach(item => {
-    if (item.status === "sold_pending_commission" || item.status === "sold_paid") {
+    if (item && (item.status === "sold_pending_commission" || item.status === "sold_paid")) {
       soldCommissionSum += calcCommission(item.price);
     }
   });
@@ -944,40 +943,56 @@ function publishAd() {
 }
 
 function trackAndListenVisits() {
-  const nextLocalVisits = visits + 1;
-  setVisitsDisplay(nextLocalVisits);
+  let countedInSession = false;
+  try {
+    countedInSession = sessionStorage.getItem("souqna_visit_counted") === "1";
+    if (!countedInSession) {
+      sessionStorage.setItem("souqna_visit_counted", "1");
+    }
+  } catch (e) {
+    countedInSession = false;
+  }
+
+  const initialCount = countedInSession ? Math.max(1, visits) : visits + 1;
+  setVisitsDisplay(initialCount);
 
   if (!db) return;
 
   const visitRef = db.collection("stats").doc("visits");
-  const incVal = firebase.firestore && firebase.firestore.FieldValue
-    ? firebase.firestore.FieldValue.increment(1)
-    : nextLocalVisits;
 
-  visitRef.set({ count: incVal }, { merge: true }).catch((err) => {
-    console.error("Visits increment error:", err);
-  });
+  if (!countedInSession && firebase.firestore && firebase.firestore.FieldValue) {
+    visitRef.set(
+      { count: firebase.firestore.FieldValue.increment(1), updatedAtMs: Date.now() },
+      { merge: true }
+    ).catch((err) => {
+      console.error("Visits increment error:", err);
+    });
+  }
 
   visitRef.onSnapshot(
     (doc) => {
-      if (doc.exists && typeof doc.data().count === "number") {
-        visitsSyncedOnce = true;
-        setVisitsDisplay(doc.data().count);
-      } else if (!visitsSyncedOnce) {
-        setVisitsDisplay(nextLocalVisits);
+      if (doc.exists && typeof doc.data().count === "number" && Number.isFinite(doc.data().count)) {
+        const dbCount = Math.floor(doc.data().count);
+        if (dbCount >= 1) {
+          setVisitsDisplay(Math.max(visits, dbCount));
+        } else {
+          setVisitsDisplay(visits);
+        }
+      } else {
+        setVisitsDisplay(visits);
       }
     },
     (err) => {
       console.error("Visits snapshot error:", err);
-      setVisitsDisplay(nextLocalVisits);
+      setVisitsDisplay(visits);
     }
   );
 }
 
 setInterval(() => {
   const el = document.getElementById("visitsCount");
-  if (el && (!el.textContent || el.textContent.trim() === "")) {
-    setVisitsDisplay(visits);
+  if (el && (!el.textContent || el.textContent.trim() === "" || el.textContent.trim() === "0")) {
+    setVisitsDisplay(Math.max(1, visits));
   }
 }, 1500);
 
