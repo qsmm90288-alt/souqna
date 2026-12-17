@@ -30,6 +30,8 @@ header p{margin-top:10px;opacity:.95}
 .red{background:#dc2626;color:#fff}
 .admin{background:#fef3c7;margin:0 14px;border-radius:16px;padding:16px;text-align:center}
 .admin b{font-size:20px}
+.admin-actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+.admin-actions .btn{display:inline-block;width:auto;padding:12px 18px;margin-top:0}
 h2.sec{padding:14px;text-align:center;font-size:24px}
 .filter-btn{padding:9px 15px;border-radius:999px;border:0;font-weight:800;cursor:pointer;background:#fff;color:#111;box-shadow:0 2px 8px rgba(0,0,0,.07)}
 .filter-btn.active{background:#15803d;color:#fff}
@@ -51,16 +53,28 @@ form{background:#fff;margin:14px;border-radius:16px;padding:16px}
 form h3{margin-bottom:12px;text-align:center}
 form.highlight{outline:3px solid #facc15}
 input,select,textarea{width:100%;padding:13px;border:1px solid #ddd;border-radius:12px;margin-bottom:10px;font-size:15px;background:#fff}
+.pledge-box{background:#f0fdf4;border:1px solid #bbf7d0;border-radius:12px;padding:12px;margin-bottom:12px;font-size:13.5px;line-height:1.55;color:#14532d}
+.pledge-label{display:flex;align-items:flex-start;gap:8px;cursor:pointer;font-weight:700}
+.pledge-label input[type="checkbox"]{width:auto;margin:3px 0 0 0;transform:scale(1.2);accent-color:#15803d}
 #imgBtn,#editImgBtn{border:2px dashed #15803d;background:#f0fdf4;padding:16px;border-radius:12px;text-align:center;font-weight:800;cursor:pointer;margin-bottom:10px}
 #preview,#editPreview{width:100%;max-height:220px;object-fit:cover;border-radius:12px;display:none;margin-bottom:10px}
-#modal,#editModal,#pinModal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:99;align-items:center;justify-content:center;padding:16px;overflow-y:auto}
-#modalBox,#editModalBox,#pinModalBox{background:#fff;width:100%;max-width:440px;border-radius:18px;overflow:hidden;max-height:92vh;overflow-y:auto}
+#modal,#editModal,#pinModal,#logsModal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:99;align-items:center;justify-content:center;padding:16px;overflow-y:auto}
+#modalBox,#editModalBox,#pinModalBox,#logsModalBox{background:#fff;width:100%;max-width:440px;border-radius:18px;overflow:hidden;max-height:92vh;overflow-y:auto}
+#logsModalBox{max-width:520px}
 #pinModalBox{max-width:360px}
 #modalBox img{width:100%;height:240px;object-fit:cover}
-#modalBox .p,#editModalBox .p,#pinModalBox .p{padding:16px;text-align:center}
+#modalBox .p,#editModalBox .p,#pinModalBox .p,#logsModalBox .p{padding:16px;text-align:center}
 #editModalBox{text-align:right}
-#editModalBox h3,#pinModalBox h3{margin-bottom:12px;text-align:center}
+#editModalBox h3,#pinModalBox h3,#logsModalBox h3{margin-bottom:12px;text-align:center}
 #pinError{color:#dc2626;font-size:13px;font-weight:700;min-height:20px;margin-bottom:8px}
+.logs-summary{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.log-stat{background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:10px}
+.log-stat small{display:block;color:#64748b;font-size:11.5px;font-weight:700}
+.log-stat b{display:block;color:#15803d;font-size:16px;margin-top:3px}
+.log-item{border:1px solid #e5e7eb;border-radius:12px;padding:11px;margin-bottom:10px;text-align:right;background:#fff}
+.log-item b{display:block;font-size:14px;color:#111}
+.log-meta{font-size:12px;color:#555;margin-top:4px;line-height:1.5}
+.log-item select{margin-top:8px;margin-bottom:0;padding:8px;font-size:13px}
 </style>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
@@ -83,7 +97,13 @@ input,select,textarea{width:100%;padding:13px;border:1px solid #ddd;border-radiu
 <div class="card"><h3>🛡️ ضمان سوقنا</h3><p>عمولة بعد ما تتم البيعة بس</p><a class="btn green2" id="btnAdminTop" href="https://api.whatsapp.com/send?phone=249914212487&text=%D8%B3%D9%84%D8%A7%D9%85%20%D8%B9%D9%84%D9%8A%D9%83%D9%85%D8%8C%20%D8%A7%D8%B3%D8%AA%D9%81%D8%B3%D8%A7%D8%B1%20%D8%B9%D9%86%20%D8%B6%D9%85%D8%A7%D9%86%20%D8%B3%D9%88%D9%82%D9%86%D8%A7" target="_blank" rel="noopener">واتس الإدارة</a></div>
 <div class="card"><h3>🚚 توصيل؟</h3><p>نسق مع البائع مباشرة</p><a class="btn black" id="btnDelivery" href="https://api.whatsapp.com/send?phone=249914212487&text=%D8%B3%D9%84%D8%A7%D9%85%20%D8%B9%D9%84%D9%8A%D9%83%D9%85%D8%8C%20%D8%A8%D8%B3%D8%A7%D9%84%20%D8%B9%D9%86%20%D8%A7%D9%84%D8%AA%D9%88%D8%B5%D9%8A%D9%84" target="_blank" rel="noopener">اسأل عن التوصيل</a></div>
 </div>
-<div class="admin"><div>📞 الإدارة: <b>0914212487</b></div><a class="btn green2" id="btnAdminBox" href="https://api.whatsapp.com/send?phone=249914212487&text=%D8%B3%D9%84%D8%A7%D9%85%20%D8%B9%D9%84%D9%8A%D9%83%D9%85" target="_blank" rel="noopener" style="display:inline-block;width:auto;padding:12px 22px">واتساب الإدارة</a></div>
+<div class="admin">
+  <div>📞 الإدارة: <b>0914212487</b></div>
+  <div class="admin-actions">
+    <a class="btn green2" id="btnAdminBox" href="https://api.whatsapp.com/send?phone=249914212487&text=%D8%B3%D9%84%D8%A7%D9%85%20%D8%B9%D9%84%D9%8A%D9%83%D9%85" target="_blank" rel="noopener">واتساب الإدارة</a>
+    <button class="btn black" type="button" id="btnOpenLogs">📊 متابعة العمولات</button>
+  </div>
+</div>
 <h2 class="sec" id="adsTitle">🔥 أحدث الإعلانات</h2>
 <div id="filters" style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:0 14px 12px">
 <button class="filter-btn active" type="button" data-filter="الكل">الكل</button>
@@ -119,6 +139,14 @@ input,select,textarea{width:100%;padding:13px;border:1px solid #ddd;border-radiu
 </div>
 <input id="fType" placeholder="اكتب النوع هنا - مثال: ضان، ماعز، بقر...">
 <textarea id="fDesc" rows="3" placeholder="وصف: العمر، الصحة، الوزن ..."></textarea>
+
+<div class="pledge-box">
+  <label class="pledge-label">
+    <input type="checkbox" id="commissionPledge">
+    <span>أتعهد بدفع عمولة منصة «سوقنا» بنسبة <b>2%</b> فور إتمام البيعة عبر المنصة أو عبر التواصل الناتج عنها لدعم استمرار النشر المجاني.</span>
+  </label>
+</div>
+
 <button type="button" class="btn green" id="publishBtn">+ أضف إعلان مجاني - بيع هسي</button>
 </form>
 
@@ -137,7 +165,7 @@ input,select,textarea{width:100%;padding:13px;border:1px solid #ddd;border-radiu
   </div>
 </div>
 
-<!-- نافذة الرمز السري للإدارة عند التعديل أو الحذف فقط -->
+<!-- نافذة الرمز السري للإدارة عند التعديل أو الحذف أو متابعة العمولات -->
 <div id="pinModal">
   <div id="pinModalBox">
     <div class="p">
@@ -171,8 +199,24 @@ input,select,textarea{width:100%;padding:13px;border:1px solid #ddd;border-radiu
   </div>
 </div>
 
+<!-- نافذة متابعة النقرات والعمولات (2%) للإدارة -->
+<div id="logsModal">
+  <div id="logsModalBox">
+    <div class="p">
+      <h3>📊 متابعة النقرات والعمولات (2%)</h3>
+      <div class="logs-summary">
+        <div class="log-stat"><small>إجمالي النقرات</small><b id="totalLogsCount">0</b></div>
+        <div class="log-stat"><small>عمولة صفقات (2%)</small><b id="expectedCommissionTotal">0 جنيه</b></div>
+      </div>
+      <div id="logsList"><p style="color:#666;font-size:13px">جارٍ تحميل السجلات...</p></div>
+      <button type="button" class="btn black" id="closeLogsBtn">إغلاق</button>
+    </div>
+  </div>
+</div>
+
 <script>
 const ADMIN_PIN = "1075";
+const COMMISSION_RATE = 0.02;
 
 const firebaseConfig = {
   apiKey: "AIzaSyAV6X853x5a6OhlYbG0TT3m1PujIRn0sx0",
@@ -212,6 +256,7 @@ let pendingPinAction = null;
 let adsSyncedOnce = false;
 let visitsSyncedOnce = false;
 let currentModalAd = null;
+let adminLogsCache = [];
 
 function norm(a) {
   if (!a) return null;
@@ -230,6 +275,7 @@ function norm(a) {
     desc: String(a.desc || a.description || a.details || "").trim(),
     img: String(a.img || a.image || a.imageUrl || a.photo || "").trim(),
     clicksCount: Number(a.clicksCount || 0) || 0,
+    commissionPledgeAccepted: Boolean(a.commissionPledgeAccepted),
     createdAtMs: createdAtMs
   };
 }
@@ -287,6 +333,12 @@ function normPhone(num) {
   return "249" + s;
 }
 
+function calcCommission(priceStr) {
+  const num = Number(String(priceStr || "").replace(/[^0-9.]/g, ""));
+  if (!Number.isFinite(num) || num <= 0) return 0;
+  return Math.round(num * COMMISSION_RATE);
+}
+
 function buildSellerWhatsAppUrl(ad) {
   const wnum = normPhone(ad && ad.phone);
   const priceText = (ad && ad.price) ? `\n- السعر: ${ad.price} جنيه` : "";
@@ -320,13 +372,13 @@ async function trackContactClick(ad, contactType = "whatsapp", source = "card") 
       sellerPhone: sellerPhone,
       price: price,
       city: city,
-      contactType: contactType, // "whatsapp" | "admin_contact"
-      source: source, // "card" | "modal" | "admin_box" | "delivery_box" | "guarantee_box"
+      contactType: contactType,
+      source: source,
       clickedAtMs: nowMs,
       clickedAt: firebase.firestore && firebase.firestore.FieldValue
         ? firebase.firestore.FieldValue.serverTimestamp()
         : new Date(nowMs).toISOString(),
-      status: "pending" // "pending" | "sold_pending_commission" | "sold_paid" | "not_sold"
+      status: "pending"
     };
 
     await db.collection("contact_logs").add(logData);
@@ -394,6 +446,109 @@ function submitPin() {
   const fn = pendingPinAction;
   closePinModal();
   if (typeof fn === "function") fn();
+}
+
+function closeLogsModal() {
+  document.getElementById("logsModal").style.display = "none";
+}
+
+function renderAdminLogs() {
+  const listEl = document.getElementById("logsList");
+  const countEl = document.getElementById("totalLogsCount");
+  const commEl = document.getElementById("expectedCommissionTotal");
+
+  countEl.textContent = adminLogsCache.length.toLocaleString("en-US");
+
+  let soldCommissionSum = 0;
+  adminLogsCache.forEach(item => {
+    if (item.status === "sold_pending_commission" || item.status === "sold_paid") {
+      soldCommissionSum += calcCommission(item.price);
+    }
+  });
+  commEl.textContent = soldCommissionSum.toLocaleString("en-US") + " جنيه";
+
+  if (!adminLogsCache.length) {
+    listEl.innerHTML = '<p style="color:#666;font-size:13px">لا توجد نقرات تواصل مسجلة حتى الآن.</p>';
+    return;
+  }
+
+  listEl.innerHTML = "";
+  adminLogsCache.forEach(item => {
+    const commVal = calcCommission(item.price);
+    const dt = item.clickedAtMs ? new Date(item.clickedAtMs).toLocaleString("ar-SD") : "";
+    const div = document.createElement("div");
+    div.className = "log-item";
+
+    const titleB = document.createElement("b");
+    titleB.textContent = item.adTitle || "إعلان";
+
+    const metaDiv = document.createElement("div");
+    metaDiv.className = "log-meta";
+    metaDiv.textContent =
+      `📞 البائع: ${item.sellerPhone || "-"}` +
+      (item.price ? ` • 💰 السعر: ${item.price} جنيه (عمولة 2%: ${commVal.toLocaleString("en-US")} جنيه)` : "") +
+      (dt ? `\n🕒 ${dt}` : "");
+
+    const sel = document.createElement("select");
+    const statuses = [
+      { v: "pending", t: "⏳ بانتظار المتابعة" },
+      { v: "sold_pending_commission", t: "🤝 تم البيع - بانتظار عمولة 2%" },
+      { v: "sold_paid", t: "✅ تم البيع - العمولة مستلمة" },
+      { v: "not_sold", t: "❌ لم تتم البيعة" }
+    ];
+    statuses.forEach(st => {
+      const opt = document.createElement("option");
+      opt.value = st.v;
+      opt.textContent = st.t;
+      if ((item.status || "pending") === st.v) opt.selected = true;
+      sel.appendChild(opt);
+    });
+
+    sel.addEventListener("change", () => {
+      const newStatus = sel.value;
+      item.status = newStatus;
+      renderAdminLogs();
+      if (db && item.id) {
+        db.collection("contact_logs").doc(item.id).update({ status: newStatus }).catch(err => {
+          console.error("Status update error:", err);
+        });
+      }
+    });
+
+    div.appendChild(titleB);
+    div.appendChild(metaDiv);
+    div.appendChild(sel);
+    listEl.appendChild(div);
+  });
+}
+
+function openAdminLogsModal() {
+  document.getElementById("logsModal").style.display = "flex";
+  const listEl = document.getElementById("logsList");
+  listEl.innerHTML = '<p style="color:#666;font-size:13px">جارٍ تحميل السجلات...</p>';
+
+  if (!db) {
+    adminLogsCache = [];
+    renderAdminLogs();
+    return;
+  }
+
+  db.collection("contact_logs")
+    .orderBy("clickedAtMs", "desc")
+    .limit(40)
+    .get()
+    .then(snap => {
+      const rows = [];
+      snap.forEach(doc => {
+        rows.push({ id: doc.id, ...doc.data() });
+      });
+      adminLogsCache = rows;
+      renderAdminLogs();
+    })
+    .catch(err => {
+      console.error("Fetch logs error:", err);
+      listEl.innerHTML = '<p style="color:#dc2626;font-size:13px">تعذر جلب السجلات من فايربيس هسي.</p>';
+    });
 }
 
 function goToSell() {
@@ -705,6 +860,7 @@ function publishAd() {
   const phone = document.getElementById("fPhone").value.trim();
   const type = document.getElementById("fType").value.trim() || "أخرى";
   const desc = document.getElementById("fDesc").value.trim();
+  const pledgeChecked = document.getElementById("commissionPledge").checked;
 
   if (!title || !price || !phone) {
     alert("اكتب العنوان والسعر ورقم الواتساب");
@@ -718,6 +874,10 @@ function publishAd() {
     alert("اكتب سعر صحيح");
     return;
   }
+  if (!pledgeChecked) {
+    alert("يرجى الموافقة على تعهد عمولة المنصة (2% بعد البيع) قبل نشر الإعلان");
+    return;
+  }
 
   const nowMs = Date.now();
   const adData = {
@@ -729,6 +889,9 @@ function publishAd() {
     desc,
     img: currentImg || "",
     clicksCount: 0,
+    commissionPledgeAccepted: true,
+    commissionRate: COMMISSION_RATE,
+    pledgedAtMs: nowMs,
     createdAtMs: nowMs,
     createdAt: db && firebase.firestore && firebase.firestore.FieldValue
       ? firebase.firestore.FieldValue.serverTimestamp()
@@ -829,6 +992,8 @@ bind("btnBrowse", () => document.getElementById("adsTitle").scrollIntoView({ beh
 bind("btnAdminTop", () => trackContactClick({ id: "admin", title: "استفسار ضمان سوقنا", phone: "249914212487" }, "admin_contact", "guarantee_box"));
 bind("btnDelivery", () => trackContactClick({ id: "delivery", title: "استفسار توصيل", phone: "249914212487" }, "admin_contact", "delivery_box"));
 bind("btnAdminBox", () => trackContactClick({ id: "admin_box", title: "تواصل واتساب الإدارة", phone: "249914212487" }, "admin_contact", "admin_box"));
+bind("btnOpenLogs", () => requestAdminPin("متابعة العمولات", openAdminLogsModal));
+bind("closeLogsBtn", closeLogsModal);
 bind("imgBtn", () => document.getElementById("imgInput").click());
 bind("publishBtn", publishAd);
 bind("closeModalBtn", closeModal);
@@ -862,6 +1027,9 @@ document.getElementById("pinModal").addEventListener("click", (e) => {
 });
 document.getElementById("editModal").addEventListener("click", (e) => {
   if (e.target === e.currentTarget) closeEditModal();
+});
+document.getElementById("logsModal").addEventListener("click", (e) => {
+  if (e.target === e.currentTarget) closeLogsModal();
 });
 
 document.querySelectorAll(".filter-btn").forEach(btn => {
