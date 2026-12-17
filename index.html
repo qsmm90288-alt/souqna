@@ -209,6 +209,8 @@ let currentImg = "";
 let editingIndex = -1;
 let editingImg = "";
 let pendingPinAction = null;
+let adsLoadedFromDb = false;
+let visitsLoadedFromDb = false;
 
 function norm(a) {
   if (!a) return null;
@@ -258,8 +260,10 @@ function saveLocal() {
   }
 }
 
-function saveVisitsLocal(val) {
-  visits = Number(val) || 0;
+function renderVisitsCounter(val) {
+  const numeric = Number(val);
+  if (!Number.isFinite(numeric)) return;
+  visits = numeric;
   try {
     localStorage.setItem("souqna_visits", String(visits));
   } catch (e) {}
@@ -712,40 +716,39 @@ function publishAd() {
 }
 
 function trackAndListenVisits() {
+  renderVisitsCounter(visits);
+
   if (!db) {
-    if (!sessionStorage.getItem("souqna_session_counted")) {
-      sessionStorage.setItem("souqna_session_counted", "1");
-      saveVisitsLocal(visits + 1);
-    } else {
-      saveVisitsLocal(visits);
-    }
+    renderVisitsCounter(visits + 1);
     return;
   }
 
   const visitRef = db.collection("stats").doc("visits");
+  const incVal = firebase.firestore && firebase.firestore.FieldValue
+    ? firebase.firestore.FieldValue.increment(1)
+    : (visits + 1);
 
-  if (!sessionStorage.getItem("souqna_session_counted")) {
-    sessionStorage.setItem("souqna_session_counted", "1");
-    const incVal = firebase.firestore && firebase.firestore.FieldValue
-      ? firebase.firestore.FieldValue.increment(1)
-      : (visits + 1);
-    visitRef.set({ count: incVal }, { merge: true }).catch((err) => {
-      console.error("Visits increment error:", err);
-      saveVisitsLocal(visits + 1);
-    });
-  }
+  visitRef.set({ count: incVal }, { merge: true }).catch((err) => {
+    console.error("Visits increment error:", err);
+    if (!visitsLoadedFromDb) {
+      renderVisitsCounter(visits + 1);
+    }
+  });
 
   visitRef.onSnapshot(
     (doc) => {
+      visitsLoadedFromDb = true;
       if (doc.exists && typeof doc.data().count === "number") {
-        saveVisitsLocal(doc.data().count);
+        renderVisitsCounter(doc.data().count);
       } else {
-        saveVisitsLocal(visits);
+        renderVisitsCounter(visits);
       }
     },
     (err) => {
       console.error("Visits snapshot error:", err);
-      saveVisitsLocal(visits);
+      if (!visitsLoadedFromDb) {
+        renderVisitsCounter(visits);
+      }
     }
   );
 }
@@ -828,6 +831,7 @@ trackAndListenVisits();
 if (db) {
   db.collection("ads").onSnapshot(
     function (snap) {
+      adsLoadedFromDb = true;
       const fromDb = [];
       snap.forEach(function (doc) {
         const d = norm({ id: doc.id, ...doc.data() });
@@ -839,10 +843,12 @@ if (db) {
     },
     function (err) {
       console.error("Firestore snapshot error:", err);
-      render();
+      if (!adsLoadedFromDb) {
+        render();
+      }
     }
   );
 }
 </script>
 </body>
-    </html>
+</html>
