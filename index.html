@@ -258,7 +258,7 @@ try {
 
 function sendAnalyticsEvent(eventName, params = {}) {
   if (typeof window.gtag === "function") {
-    const safeParams = {};
+    const safeParams = { transport_type: "beacon" };
     Object.keys(params).forEach((k) => {
       if (params[k] !== undefined && params[k] !== null && params[k] !== "") {
         safeParams[k] = params[k];
@@ -283,9 +283,10 @@ function trackViewListing(listingId, category) {
   });
 }
 
-function trackNewListing(category) {
+function trackNewListing(category, storageMode = "firestore") {
   sendAnalyticsEvent("create_listing", {
-    category: String(category || "غير محدد")
+    category: String(category || "غير محدد"),
+    storage_mode: storageMode
   });
 }
 
@@ -461,14 +462,27 @@ async function trackContactClick(ad, contactType = "whatsapp", source = "card") 
 }
 
 function compressImage(file, maxW, quality, callback) {
+  if (!file || !file.type || !file.type.startsWith("image/")) {
+    alert("يرجى اختيار ملف صورة صالح");
+    callback(null);
+    return;
+  }
   if (file.size > 5 * 1024 * 1024) {
     alert("الصورة كبيرة شديد - اختار صورة أقل من 5 ميقا");
     callback(null);
     return;
   }
   const r = new FileReader();
+  r.onerror = function () {
+    alert("تعذر قراءة الصورة");
+    callback(null);
+  };
   r.onload = function () {
     const im = new Image();
+    im.onerror = function () {
+      alert("الملف المختار ليس صورة صالحة");
+      callback(null);
+    };
     im.onload = function () {
       const c = document.createElement("canvas");
       const sc = Math.min(1, maxW / im.width);
@@ -969,8 +983,8 @@ function publishAd() {
     btn.textContent = "جارٍ النشر...";
   }
 
-  function finishUI(msg) {
-    trackNewListing(type);
+  function finishUI(msg, storageMode) {
+    trackNewListing(type, storageMode);
     if (btn) {
       btn.disabled = false;
       btn.textContent = "+ أضف إعلان مجاني - بيع هسي";
@@ -984,7 +998,7 @@ function publishAd() {
   if (!db) {
     ads.push(norm(adData));
     saveLocal();
-    finishUI("تم حفظ إعلانك محلياً ✅");
+    finishUI("تم حفظ إعلانك محلياً ✅", "local_only");
     return;
   }
 
@@ -995,13 +1009,13 @@ function publishAd() {
         ads.push(localCopy);
       }
       saveLocal();
-      finishUI("تم نشر إعلانك بنجاح على سوقنا ✅");
+      finishUI("تم نشر إعلانك بنجاح على سوقنا ✅", "firestore");
     })
     .catch(err => {
       console.error("Firestore add error:", err);
       ads.push(norm(adData));
       saveLocal();
-      finishUI("تم حفظ الإعلان محلياً، لكن تعذر رفعه لفايربيس هسي");
+      finishUI("تم حفظ الإعلان محلياً، لكن تعذر رفعه لفايربيس هسي", "local_fallback");
     });
 }
 
@@ -1177,4 +1191,4 @@ if (db) {
 }
 </script>
 </body>
-  </html>
+</html>
