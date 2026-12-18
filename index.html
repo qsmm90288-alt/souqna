@@ -91,7 +91,7 @@ footer{padding:12px 16px 6px}
 <header>
 <h1>🐑 سوقنا</h1>
 <p>بيع واشتري مواشي • أعلاف • أدوية بيطرية</p>
-<div class="badges"><span>✅ النشر مجاني</span><span>💰 عمولة 2% بعد البيع</span><span>⚡ تواصل مباشر</span></div>
+<div class="badges"><span>✅ النشر مجاني</span><span>💰 عمولة 1% بعد البيع</span><span>⚡ تواصل مباشر</span></div>
 </header>
 
 <div class="stats-bar">
@@ -206,14 +206,14 @@ footer{padding:12px 16px 6px}
   </div>
 </div>
 
-<!-- نافذة متابعة النقرات والعمولات (2%) للإدارة -->
+<!-- نافذة متابعة النقرات والعمولات (1%) للإدارة -->
 <div id="logsModal">
   <div id="logsModalBox">
     <div class="p">
-      <h3>📊 متابعة النقرات والعمولات (2%)</h3>
+      <h3>📊 متابعة النقرات والعمولات (1%)</h3>
       <div class="logs-summary">
         <div class="log-stat"><small>إجمالي النقرات</small><b id="totalLogsCount">0</b></div>
-        <div class="log-stat"><small>عمولة صفقات (2%)</small><b id="expectedCommissionTotal">0 جنيه</b></div>
+        <div class="log-stat"><small>عمولة صفقات (1%)</small><b id="expectedCommissionTotal">0 جنيه</b></div>
       </div>
       <div id="logsList"><p style="color:#666;font-size:13px">جارٍ تحميل السجلات...</p></div>
       <button type="button" class="btn black" id="closeLogsBtn">إغلاق</button>
@@ -223,7 +223,7 @@ footer{padding:12px 16px 6px}
 
 <script>
 const ADMIN_PIN = "1075";
-const COMMISSION_RATE = 0.02;
+const COMMISSION_RATE = 0.01;
 
 const firebaseConfig = {
   apiKey: "AIzaSyAV6X853x5a6OhlYbG0TT3m1PujIRn0sx0",
@@ -552,13 +552,13 @@ function renderAdminLogs() {
     metaDiv.className = "log-meta";
     metaDiv.textContent =
       `📞 البائع: ${item.sellerPhone || "-"}` +
-      (item.price ? ` • 💰 السعر: ${item.price} جنيه (عمولة 2%: ${commVal.toLocaleString("en-US")} جنيه)` : "") +
+      (item.price ? ` • 💰 السعر: ${item.price} جنيه (عمولة 1%: ${commVal.toLocaleString("en-US")} جنيه)` : "") +
       (dt ? `\n🕒 ${dt}` : "");
 
     const sel = document.createElement("select");
     const statuses = [
       { v: "pending", t: "⏳ بانتظار المتابعة" },
-      { v: "sold_pending_commission", t: "🤝 تم البيع - بانتظار عمولة 2%" },
+      { v: "sold_pending_commission", t: "🤝 تم البيع - بانتظار عمولة 1%" },
       { v: "sold_paid", t: "✅ تم البيع - العمولة مستلمة" },
       { v: "not_sold", t: "❌ لم تتم البيعة" }
     ];
@@ -1172,4 +1172,4 @@ if (db) {
 }
 </script>
 </body>
-  </html>
+</html>
