@@ -75,7 +75,18 @@ input,select,textarea{width:100%;padding:13px;border:1px solid #ddd;border-radiu
 .log-item b{display:block;font-size:14px;color:#111}
 .log-meta{font-size:12px;color:#555;margin-top:4px;line-height:1.5}
 .log-item select{margin-top:8px;margin-bottom:0;padding:8px;font-size:13px}
+footer{padding:12px 16px 6px}
 </style>
+
+<!-- Google tag (gtag.js) - مسار واحد فقط بدون تكرار مع Firebase Analytics -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-S2T9YRHTG2"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-S2T9YRHTG2');
+</script>
+
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
 </head>
@@ -149,6 +160,12 @@ input,select,textarea{width:100%;padding:13px;border:1px solid #ddd;border-radiu
 
 <button type="button" class="btn green" id="publishBtn">+ أضف إعلان مجاني - بيع هسي</button>
 </form>
+
+<footer>
+  <p style="text-align:center;font-size:12px;color:#666">
+    نستخدم أدوات إحصاء (Google Analytics) لفهم استخدام الموقع وتحسين تجربة السوق دون مشاركة أرقام الهواتف أو البيانات الشخصية.
+  </p>
+</footer>
 
 <!-- نافذة عرض تفاصيل الإعلان -->
 <div id="modal">
@@ -237,6 +254,39 @@ try {
 } catch (e) {
   console.error("Firebase init error:", e);
   db = null;
+}
+
+function sendAnalyticsEvent(eventName, params = {}) {
+  if (typeof window.gtag === "function") {
+    const safeParams = {};
+    Object.keys(params).forEach((k) => {
+      if (params[k] !== undefined && params[k] !== null && params[k] !== "") {
+        safeParams[k] = params[k];
+      }
+    });
+    window.gtag("event", eventName, safeParams);
+  }
+}
+
+function trackWhatsAppClick(listingId, category, source = "card") {
+  sendAnalyticsEvent("whatsapp_click", {
+    listing_id: String(listingId || ""),
+    category: String(category || "غير محدد"),
+    source: String(source || "card")
+  });
+}
+
+function trackViewListing(listingId, category) {
+  sendAnalyticsEvent("view_listing", {
+    listing_id: String(listingId || ""),
+    category: String(category || "غير محدد")
+  });
+}
+
+function trackNewListing(category) {
+  sendAnalyticsEvent("create_listing", {
+    category: String(category || "غير محدد")
+  });
 }
 
 const PLACEHOLDER_IMG = "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(
@@ -360,6 +410,16 @@ async function trackContactClick(ad, contactType = "whatsapp", source = "card") 
   const sellerPhone = ad && ad.phone ? String(ad.phone) : "249914212487";
   const price = ad && ad.price ? String(ad.price) : "";
   const city = ad && ad.city ? String(ad.city) : "";
+  const category = ad && ad.type ? String(ad.type) : (contactType === "admin_contact" ? "إدارة" : "غير محدد");
+
+  if (contactType === "whatsapp") {
+    trackWhatsAppClick(adId || adTitle, category, source);
+  } else {
+    sendAnalyticsEvent("admin_contact_click", {
+      category: category,
+      source: source
+    });
+  }
 
   if (ad && adId) {
     ad.clicksCount = (Number(ad.clicksCount) || 0) + 1;
@@ -576,6 +636,7 @@ function setFilter(tp, btn) {
   curFilter = tp;
   document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
   if (btn) btn.classList.add("active");
+  sendAnalyticsEvent("filter_ads", { category: tp });
   render();
 }
 
@@ -598,6 +659,7 @@ function viewAd(realIndex) {
     return;
   }
   currentModalAd = a;
+  trackViewListing(a.id || a.title, a.type);
 
   const mi = document.getElementById("mImg");
   mi.onerror = function () {
@@ -908,6 +970,7 @@ function publishAd() {
   }
 
   function finishUI(msg) {
+    trackNewListing(type);
     if (btn) {
       btn.disabled = false;
       btn.textContent = "+ أضف إعلان مجاني - بيع هسي";
@@ -1114,4 +1177,4 @@ if (db) {
 }
 </script>
 </body>
-</html>
+  </html>
