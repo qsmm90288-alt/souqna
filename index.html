@@ -28,6 +28,7 @@ header p{margin-top:10px;opacity:.95}
 .green2{background:#22c55e;color:#fff}
 .blue{background:#1d4ed8;color:#fff}
 .red{background:#dc2626;color:#fff}
+.gray{background:#e5e7eb;color:#111}
 .admin{background:#fef3c7;margin:0 14px;border-radius:16px;padding:16px;text-align:center}
 .admin b{font-size:20px}
 .admin-actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}
@@ -63,6 +64,7 @@ input,select,textarea{width:100%;padding:13px;border:1px solid #ddd;border-radiu
 #pinModalBox{max-width:360px}
 #modalBox img{width:100%;height:240px;object-fit:cover}
 #modalBox .p,#editModalBox .p,#pinModalBox .p,#logsModalBox .p{padding:16px;text-align:center}
+.safety-note{margin-top:10px;font-size:12px;color:#6b7280;line-height:1.5}
 #editModalBox{text-align:right}
 #editModalBox h3,#pinModalBox h3,#logsModalBox h3{margin-bottom:12px;text-align:center}
 #pinError{color:#dc2626;font-size:13px;font-weight:700;min-height:20px;margin-bottom:8px}
@@ -172,7 +174,9 @@ footer{padding:12px 16px 6px}
       <p id="mMeta"></p>
       <p id="mDesc" style="margin:8px 0;color:#444"></p>
       <a class="btn green2" id="mWA" href="https://api.whatsapp.com/send?phone=249914212487" target="_blank" rel="noopener">واتساب البائع 💬</a>
+      <button type="button" class="btn gray" id="copyPhoneBtn">📋 نسخ رقم البائع</button>
       <button type="button" class="btn black" id="closeModalBtn">إغلاق</button>
+      <p class="safety-note">تنبيه: عاين الحلال أو السلعة وتأكد من شروط التوصيل والدفع قبل التحويل.</p>
     </div>
   </div>
 </div>
@@ -324,6 +328,12 @@ let adsSyncedOnce = false;
 let currentModalAd = null;
 let adminLogsCache = [];
 
+function formatPrice(priceStr) {
+  const digits = String(priceStr || "").replace(/[^0-9]/g, "");
+  if (!digits) return String(priceStr || "").trim();
+  return Number(digits).toLocaleString("en-US");
+}
+
 function norm(a) {
   if (!a) return null;
   const createdAtMs =
@@ -415,7 +425,7 @@ function calcCommission(priceStr) {
 
 function buildSellerWhatsAppUrl(ad) {
   const wnum = normPhone(ad && ad.phone);
-  const priceText = (ad && ad.price) ? `\n- السعر: ${ad.price} جنيه` : "";
+  const priceText = (ad && ad.price) ? `\n- السعر: ${formatPrice(ad.price)} جنيه` : "";
   const titleText = (ad && ad.title) ? ad.title : "إعلانكم";
   const msg = `سلام عليكم، شاهدت إعلانكم في منصة سوقنا:\n- ${titleText}${priceText}\nهل ما زال متاحاً؟`;
   return wnum
@@ -480,7 +490,6 @@ async function trackContactClick(ad, contactType = "whatsapp", source = "card") 
   }
 }
 
-// ضغط الصورة تلقائياً قبل الحفظ (حتى لو كانت أكبر من 5MB)
 function compressImage(file, maxW, quality, callback) {
   const isImage = file && (
     (file.type && file.type.startsWith("image/")) ||
@@ -608,7 +617,7 @@ function renderAdminLogs() {
     metaDiv.className = "log-meta";
     metaDiv.textContent =
       `📞 البائع: ${item.sellerPhone || "-"}` +
-      (item.price ? ` • 💰 السعر: ${item.price} جنيه (عمولة 1%: ${commVal.toLocaleString("en-US")} جنيه)` : "") +
+      (item.price ? ` • 💰 السعر: ${formatPrice(item.price)} جنيه (عمولة 1%: ${commVal.toLocaleString("en-US")} جنيه)` : "") +
       (dt ? `\n🕒 ${dt}` : "");
 
     const sel = document.createElement("select");
@@ -728,14 +737,46 @@ function viewAd(realIndex) {
   mi.src = a.img || PLACEHOLDER_IMG;
 
   document.getElementById("mTitle").innerText = a.title;
-  document.getElementById("mPrice").innerText = (a.price || "") + " جنيه";
+  document.getElementById("mPrice").innerText = formatPrice(a.price) + " جنيه";
   document.getElementById("mMeta").innerText = (a.city || "") + " • " + (a.type || "");
   document.getElementById("mDesc").innerText = a.desc || "";
 
   const mwa = document.getElementById("mWA");
   mwa.href = buildSellerWhatsAppUrl(a);
 
+  const copyBtn = document.getElementById("copyPhoneBtn");
+  if (copyBtn) copyBtn.textContent = "📋 نسخ رقم البائع";
+
   document.getElementById("modal").style.display = "flex";
+}
+
+function copySellerPhone() {
+  if (!currentModalAd || !currentModalAd.phone) return;
+  const phone = currentModalAd.phone.trim();
+  const btn = document.getElementById("copyPhoneBtn");
+
+  function onCopied() {
+    if (btn) {
+      btn.textContent = "✅ تم نسخ الرقم";
+      setTimeout(() => { btn.textContent = "📋 نسخ رقم البائع"; }, 1800);
+    }
+  }
+
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(phone).then(onCopied).catch(() => fallbackCopy(phone, onCopied));
+  } else {
+    fallbackCopy(phone, onCopied);
+  }
+}
+
+function fallbackCopy(text, done) {
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand("copy"); } catch (e) {}
+  document.body.removeChild(ta);
+  done();
 }
 
 function openEditAd(realIndex) {
@@ -901,6 +942,7 @@ function render() {
     const img = document.createElement("img");
     img.src = a.img || PLACEHOLDER_IMG;
     img.alt = a.title;
+    img.loading = "lazy";
     img.onerror = function () {
       this.onerror = null;
       this.src = PLACEHOLDER_IMG;
@@ -914,7 +956,7 @@ function render() {
 
     const pr = document.createElement("div");
     pr.className = "price";
-    pr.textContent = (a.price || "") + " جنيه";
+    pr.textContent = formatPrice(a.price) + " جنيه";
 
     const mt = document.createElement("div");
     mt.className = "meta";
@@ -1123,6 +1165,7 @@ bind("btnOpenLogs", () => requestAdminPin("متابعة العمولات", openA
 bind("closeLogsBtn", closeLogsModal);
 bind("imgBtn", () => document.getElementById("imgInput").click());
 bind("publishBtn", publishAd);
+bind("copyPhoneBtn", copySellerPhone);
 bind("closeModalBtn", closeModal);
 bind("confirmPinBtn", submitPin);
 bind("cancelPinBtn", closePinModal);
