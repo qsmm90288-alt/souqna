@@ -46,6 +46,7 @@ h2.sec{padding:14px;text-align:center;font-size:24px}
 .ad .in{padding:12px;text-align:center;display:flex;flex-direction:column;flex:1}
 .ad .price{color:#15803d;font-weight:900;margin:6px 0}
 .ad .meta{font-size:12px;color:#666}
+.ad .submeta{font-size:11.5px;color:#4b5563;margin-top:4px;font-weight:700}
 .ad .row{display:flex;gap:6px;margin-top:10px}
 .ad .row button,.ad .row a{flex:1;padding:9px 6px;border-radius:10px;border:0;font-weight:800;cursor:pointer;font-size:13px;text-decoration:none;text-align:center;display:block}
 .ad .manage-row{display:flex;gap:6px;margin-top:6px}
@@ -90,6 +91,7 @@ footer{padding:12px 16px 6px}
 
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-storage-compat.js"></script>
 </head>
 <body>
 <header>
@@ -153,6 +155,8 @@ footer{padding:12px 16px 6px}
 <button class="type-chip" type="button" data-type="أخرى">أخرى</button>
 </div>
 <input id="fType" placeholder="اكتب النوع هنا - مثال: ضان، ماعز، بقر...">
+<input id="fQty" placeholder="العدد أو الكمية - مثال: 4 راس أو 20 جوال">
+<input id="fCondition" placeholder="الحالة/الغرض - مثال: أضاحي، تسمين، إنتاج، حصاد جديد">
 <textarea id="fDesc" rows="3" placeholder="وصف: العمر، الصحة، الوزن ..."></textarea>
 
 <button type="button" class="btn green" id="publishBtn">+ أضف إعلان مجاني - بيع هسي</button>
@@ -172,6 +176,7 @@ footer{padding:12px 16px 6px}
       <h3 id="mTitle"></h3>
       <div class="price" id="mPrice"></div>
       <p id="mMeta"></p>
+      <p id="mExtra" style="margin:6px 0;color:#15803d;font-weight:700;font-size:13px"></p>
       <p id="mDesc" style="margin:8px 0;color:#444"></p>
       <a class="btn green2" id="mWA" href="https://api.whatsapp.com/send?phone=249914212487" target="_blank" rel="noopener">واتساب البائع 💬</a>
       <button type="button" class="btn gray" id="copyPhoneBtn">📋 نسخ رقم البائع</button>
@@ -205,6 +210,8 @@ footer{padding:12px 16px 6px}
       <input id="eCity" placeholder="المدينة">
       <input id="ePhone" placeholder="رقم الواتساب">
       <input id="eType" placeholder="النوع">
+      <input id="eQty" placeholder="العدد أو الكمية">
+      <input id="eCondition" placeholder="الحالة/الغرض">
       <textarea id="eDesc" rows="3" placeholder="الوصف"></textarea>
       <div id="editImgBtn">📷 تغيير الصورة (اختياري)</div>
       <input type="file" id="editImgInput" accept="image/*" style="display:none">
@@ -246,14 +253,17 @@ const firebaseConfig = {
 };
 
 let db = null;
+let storage = null;
 try {
   if (typeof firebase !== "undefined") {
     if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
     db = firebase.firestore();
+    if (firebase.storage) storage = firebase.storage();
   }
 } catch (e) {
   console.error("Firebase init error:", e);
   db = null;
+  storage = null;
 }
 
 (function syncAdminFlagFromUrl() {
@@ -348,6 +358,8 @@ function norm(a) {
     city: String(a.city || a.location || a.cityName || a.place || "كل السودان").trim(),
     phone: String(a.phone || a.whatsapp || a.tel || "").trim(),
     type: String(a.type || a.category || a.kind || a.section || "أخرى").trim(),
+    qty: String(a.qty || "").trim(),
+    condition: String(a.condition || "").trim(),
     desc: String(a.desc || a.description || a.details || "").trim(),
     img: String(a.img || a.image || a.imageUrl || a.photo || "").trim(),
     clicksCount: Number(a.clicksCount || 0) || 0,
@@ -426,11 +438,29 @@ function calcCommission(priceStr) {
 function buildSellerWhatsAppUrl(ad) {
   const wnum = normPhone(ad && ad.phone);
   const priceText = (ad && ad.price) ? `\n- السعر: ${formatPrice(ad.price)} جنيه` : "";
+  const qtyText = (ad && ad.qty) ? `\n- الكمية: ${ad.qty}` : "";
   const titleText = (ad && ad.title) ? ad.title : "إعلانكم";
-  const msg = `سلام عليكم، شاهدت إعلانكم في منصة سوقنا:\n- ${titleText}${priceText}\nهل ما زال متاحاً؟`;
+  const msg = `سلام عليكم، شاهدت إعلانكم في منصة سوقنا:\n- ${titleText}${priceText}${qtyText}\nهل ما زال متاحاً؟`;
   return wnum
     ? "https://api.whatsapp.com/send?phone=" + wnum + "&text=" + encodeURIComponent(msg)
     : "https://api.whatsapp.com/send?phone=249914212487";
+}
+
+async function uploadAdImage(dataUrl, adIdHint = "ad") {
+  if (!dataUrl || !dataUrl.startsWith("data:image/")) return dataUrl || "";
+  if (!storage) return dataUrl;
+
+  try {
+    const res = await fetch(dataUrl);
+    const blob = await res.blob();
+    const path = `ads/${Date.now()}_${adIdHint}.jpg`;
+    const ref = storage.ref().child(path);
+    await ref.put(blob, { contentType: "image/jpeg" });
+    return await ref.getDownloadURL();
+  } catch (err) {
+    console.error("Storage upload fallback to base64:", err);
+    return dataUrl;
+  }
 }
 
 async function trackContactClick(ad, contactType = "whatsapp", source = "card") {
@@ -739,6 +769,10 @@ function viewAd(realIndex) {
   document.getElementById("mTitle").innerText = a.title;
   document.getElementById("mPrice").innerText = formatPrice(a.price) + " جنيه";
   document.getElementById("mMeta").innerText = (a.city || "") + " • " + (a.type || "");
+  const extraParts = [];
+  if (a.qty) extraParts.push("الكمية: " + a.qty);
+  if (a.condition) extraParts.push("الحالة: " + a.condition);
+  document.getElementById("mExtra").innerText = extraParts.join(" • ");
   document.getElementById("mDesc").innerText = a.desc || "";
 
   const mwa = document.getElementById("mWA");
@@ -793,6 +827,8 @@ function openEditAd(realIndex) {
   document.getElementById("eCity").value = a.city || "";
   document.getElementById("ePhone").value = a.phone || "";
   document.getElementById("eType").value = a.type || "أخرى";
+  document.getElementById("eQty").value = a.qty || "";
+  document.getElementById("eCondition").value = a.condition || "";
   document.getElementById("eDesc").value = a.desc || "";
 
   const pv = document.getElementById("editPreview");
@@ -807,7 +843,7 @@ function openEditAd(realIndex) {
   document.getElementById("editModal").style.display = "flex";
 }
 
-function saveEditedAd() {
+async function saveEditedAd() {
   if (editingIndex < 0 || !ads[editingIndex]) return;
   const target = ads[editingIndex];
 
@@ -816,6 +852,8 @@ function saveEditedAd() {
   const city = document.getElementById("eCity").value.trim() || "كل السودان";
   const phone = document.getElementById("ePhone").value.trim();
   const type = document.getElementById("eType").value.trim() || "أخرى";
+  const qty = document.getElementById("eQty").value.trim();
+  const condition = document.getElementById("eCondition").value.trim();
   const desc = document.getElementById("eDesc").value.trim();
 
   if (!title || !price || !phone) {
@@ -831,21 +869,25 @@ function saveEditedAd() {
     return;
   }
 
+  const btn = document.getElementById("saveEditBtn");
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "جارٍ الحفظ...";
+  }
+
+  const finalImg = await uploadAdImage(editingImg || "", target.id || "edit");
+
   const updatedFields = {
     title,
     price,
     city,
     phone,
     type,
+    qty,
+    condition,
     desc,
-    img: editingImg || ""
+    img: finalImg || ""
   };
-
-  const btn = document.getElementById("saveEditBtn");
-  if (btn) {
-    btn.disabled = true;
-    btn.textContent = "جارٍ الحفظ...";
-  }
 
   function finishEdit(msg) {
     if (btn) {
@@ -920,6 +962,8 @@ function render() {
       a.title.toLowerCase().includes(q) ||
       a.city.toLowerCase().includes(q) ||
       a.type.toLowerCase().includes(q) ||
+      a.qty.toLowerCase().includes(q) ||
+      a.condition.toLowerCase().includes(q) ||
       a.desc.toLowerCase().includes(q)
     );
   });
@@ -961,6 +1005,13 @@ function render() {
     const mt = document.createElement("div");
     mt.className = "meta";
     mt.textContent = (a.city || "") + " • " + (a.type || "");
+
+    const innSub = document.createElement("div");
+    innSub.className = "submeta";
+    const subParts = [];
+    if (a.qty) subParts.push(a.qty);
+    if (a.condition) subParts.push(a.condition);
+    innSub.textContent = subParts.join(" • ");
 
     const row = document.createElement("div");
     row.className = "row";
@@ -1009,6 +1060,7 @@ function render() {
     inn.appendChild(b);
     inn.appendChild(pr);
     inn.appendChild(mt);
+    if (subParts.length) inn.appendChild(innSub);
     inn.appendChild(row);
     inn.appendChild(manageRow);
 
@@ -1033,12 +1085,14 @@ function resetSellForm() {
   if (allBtn) allBtn.classList.add("active");
 }
 
-function publishAd() {
+async function publishAd() {
   const title = document.getElementById("fTitle").value.trim();
   const price = document.getElementById("fPrice").value.trim();
   const city = document.getElementById("fCity").value.trim();
   const phone = document.getElementById("fPhone").value.trim();
   const type = document.getElementById("fType").value.trim() || "أخرى";
+  const qty = document.getElementById("fQty").value.trim();
+  const condition = document.getElementById("fCondition").value.trim();
   const desc = document.getElementById("fDesc").value.trim();
 
   if (!title || !price || !phone) {
@@ -1054,27 +1108,31 @@ function publishAd() {
     return;
   }
 
+  const btn = document.getElementById("publishBtn");
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "جارٍ النشر...";
+  }
+
   const nowMs = Date.now();
+  const finalImg = await uploadAdImage(currentImg || "", "new");
+
   const adData = {
     title,
     price,
     city: city || "كل السودان",
     phone,
     type,
+    qty,
+    condition,
     desc,
-    img: currentImg || "",
+    img: finalImg || "",
     clicksCount: 0,
     createdAtMs: nowMs,
     createdAt: db && firebase.firestore && firebase.firestore.FieldValue
       ? firebase.firestore.FieldValue.serverTimestamp()
       : nowMs
   };
-
-  const btn = document.getElementById("publishBtn");
-  if (btn) {
-    btn.disabled = true;
-    btn.textContent = "جارٍ النشر...";
-  }
 
   function finishUI(msg, storageMode) {
     trackNewListing(type, storageMode);
