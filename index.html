@@ -252,7 +252,6 @@ try {
   db = null;
 }
 
-// ?admin=1 لتفعيل استبعاد جهاز المدير، ?admin=0 لإلغائه
 (function syncAdminFlagFromUrl() {
   try {
     const params = new URLSearchParams(window.location.search);
@@ -367,7 +366,11 @@ function loadLocal() {
 
 function saveLocal() {
   try {
-    localStorage.setItem("souqna_ads", JSON.stringify(ads));
+    const safeAds = ads.map(a => ({
+      ...a,
+      img: (a.img && a.img.length <= 220000) ? a.img : ""
+    }));
+    localStorage.setItem("souqna_ads", JSON.stringify(safeAds));
   } catch (e) {
     try {
       localStorage.setItem("souqna_ads", JSON.stringify(ads.map(a => ({ ...a, img: "" }))));
@@ -477,17 +480,18 @@ async function trackContactClick(ad, contactType = "whatsapp", source = "card") 
   }
 }
 
+// ضغط الصورة تلقائياً قبل الحفظ (حتى لو كانت أكبر من 5MB)
 function compressImage(file, maxW, quality, callback) {
-  if (!file || !file.type || !file.type.startsWith("image/")) {
+  const isImage = file && (
+    (file.type && file.type.startsWith("image/")) ||
+    /\.(jpe?g|png|webp|gif|heic|heif)$/i.test(file.name || "")
+  );
+  if (!isImage) {
     alert("يرجى اختيار ملف صورة صالح");
     callback(null);
     return;
   }
-  if (file.size > 5 * 1024 * 1024) {
-    alert("الصورة كبيرة شديد - اختار صورة أقل من 5 ميقا");
-    callback(null);
-    return;
-  }
+
   const r = new FileReader();
   r.onerror = function () {
     alert("تعذر قراءة الصورة");
@@ -496,16 +500,40 @@ function compressImage(file, maxW, quality, callback) {
   r.onload = function () {
     const im = new Image();
     im.onerror = function () {
-      alert("الملف المختار ليس صورة صالحة");
+      alert("تعذر فتح الصورة دي في المتصفح (ممكن تكون بصيغة HEIC)، جرّب لقطة شاشة أو صورة JPG/PNG");
       callback(null);
     };
     im.onload = function () {
-      const c = document.createElement("canvas");
-      const sc = Math.min(1, maxW / im.width);
-      c.width = Math.max(1, Math.round(im.width * sc));
-      c.height = Math.max(1, Math.round(im.height * sc));
-      c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
-      callback(c.toDataURL("image/jpeg", quality));
+      let w = maxW || 700;
+      let q = quality || 0.65;
+
+      function encode() {
+        const c = document.createElement("canvas");
+        const sc = Math.min(1, w / (im.width || w));
+        c.width = Math.max(1, Math.round((im.width || w) * sc));
+        c.height = Math.max(1, Math.round((im.height || w) * sc));
+        const ctx = c.getContext("2d");
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, c.width, c.height);
+        ctx.drawImage(im, 0, 0, c.width, c.height);
+        return c.toDataURL("image/jpeg", q);
+      }
+
+      let dataUrl = encode();
+      let tries = 0;
+      while (dataUrl.length > 820000 && tries < 6) {
+        tries++;
+        q = Math.max(0.32, q - 0.1);
+        w = Math.round(w * 0.78);
+        dataUrl = encode();
+      }
+
+      if (dataUrl.length > 950000) {
+        alert("الصورة لسه كبيرة حتى بعد الضغط، جرّب صورة أصغر");
+        callback(null);
+        return;
+      }
+      callback(dataUrl);
     };
     im.src = r.result;
   };
