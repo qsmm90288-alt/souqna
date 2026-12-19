@@ -33,12 +33,14 @@ header p{margin-top:10px;opacity:.95}
 .admin-actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}
 .admin-actions .btn{display:inline-block;width:auto;padding:12px 18px;margin-top:0}
 h2.sec{padding:14px;text-align:center;font-size:24px}
+.search-wrap{padding:0 14px 10px}
+.search-wrap input{margin-bottom:0;border-radius:999px;padding:11px 16px;box-shadow:0 2px 8px rgba(0,0,0,.05)}
 .filter-btn{padding:9px 15px;border-radius:999px;border:0;font-weight:800;cursor:pointer;background:#fff;color:#111;box-shadow:0 2px 8px rgba(0,0,0,.07)}
 .filter-btn.active{background:#15803d;color:#fff}
 .type-chip{padding:8px 13px;border-radius:999px;border:1px solid #ddd;background:#fff;font-weight:800;cursor:pointer}
 .type-chip.selected{background:#15803d;color:#fff;border-color:#15803d}
 #ads{padding:0 14px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.ad{background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.07);display:flex;flex-direction:column}
+.ad{background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.07);display:flex;flex-direction:column;position:relative}
 .ad img{width:100%;height:140px;object-fit:cover;background:#eee}
 .ad .in{padding:12px;text-align:center;display:flex;flex-direction:column;flex:1}
 .ad .price{color:#15803d;font-weight:900;margin:6px 0}
@@ -113,6 +115,9 @@ footer{padding:12px 16px 6px}
   </div>
 </div>
 <h2 class="sec" id="adsTitle">🔥 أحدث الإعلانات</h2>
+<div class="search-wrap">
+  <input id="searchInput" type="search" placeholder="ابحث بالاسم أو المدينة (مثال: الكاملين، مدني، ضان)...">
+</div>
 <div id="filters" style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:0 14px 12px">
 <button class="filter-btn active" type="button" data-filter="الكل">الكل</button>
 <button class="filter-btn" type="button" data-filter="ضان">🐑 ضان</button>
@@ -130,7 +135,7 @@ footer{padding:12px 16px 6px}
 <h3>بيع إعلانك - مجاناً</h3>
 <input id="fTitle" placeholder="مثال: ضان بلدي - 4 راس">
 <input id="fPrice" type="number" placeholder="السعر - مثال: 520000">
-<input id="fCity" placeholder="المدينة - مثال: كل السودان، الخرطوم، مدني...">
+<input id="fCity" placeholder="المدينة - مثال: الكاملين، الخرطوم، مدني...">
 <input id="fPhone" placeholder="رقم واتسابك - مثال: 0912345678">
 <div id="imgBtn">📷 اختار صورة من الاستديو</div>
 <input type="file" id="imgInput" accept="image/*" style="display:none">
@@ -247,7 +252,7 @@ try {
   db = null;
 }
 
-// فحص رابط ?admin=1 أو ?admin=0 لتفعيل أو إلغاء استبعاد جهاز المدير
+// ?admin=1 لتفعيل استبعاد جهاز المدير، ?admin=0 لإلغائه
 (function syncAdminFlagFromUrl() {
   try {
     const params = new URLSearchParams(window.location.search);
@@ -311,6 +316,7 @@ const PLACEHOLDER_IMG = "data:image/svg+xml;charset=UTF-8," + encodeURIComponent
 let ads = [];
 let visits = 0;
 let curFilter = "الكل";
+let searchQuery = "";
 let currentImg = "";
 let editingIndex = -1;
 let editingImg = "";
@@ -530,7 +536,6 @@ function submitPin() {
     document.getElementById("pinError").innerText = "الرمز السري غير صحيح، حاول مرة أخرى";
     return;
   }
-  // حفظ الجهاز كجهاز إدارة حتى لا يُحسب ضمن الزوار مستقبلاً
   try { localStorage.setItem(ADMIN_FLAG_KEY, "1"); } catch (e) {}
   const fn = pendingPinAction;
   closePinModal();
@@ -835,18 +840,30 @@ function render() {
   box.innerHTML = "";
 
   const sorted = sortAdsDesc(ads);
-  // إجمالي المعروض في السوق دائماً
   setAdsCountDisplay(sorted.length);
 
-  const list = curFilter === "الكل" ? sorted : sorted.filter(a => a.type === curFilter);
+  const q = searchQuery.trim().toLowerCase();
+  const list = sorted.filter(a => {
+    const matchType = curFilter === "الكل" || a.type === curFilter;
+    if (!matchType) return false;
+    if (!q) return true;
+    return (
+      a.title.toLowerCase().includes(q) ||
+      a.city.toLowerCase().includes(q) ||
+      a.type.toLowerCase().includes(q) ||
+      a.desc.toLowerCase().includes(q)
+    );
+  });
 
   const no = document.getElementById("noAds");
   no.style.display = list.length ? "none" : "block";
   no.innerText = list.length
     ? ""
-    : (curFilter === "الكل"
-        ? "لسه مافي إعلانات، كن أول واحد يعرض 👆"
-        : "مافي إعلانات في قسم " + curFilter + " لسه");
+    : (q
+        ? "مافي نتائج مطابقة لـ «" + searchQuery.trim() + "»"
+        : (curFilter === "الكل"
+            ? "لسه مافي إعلانات، كن أول واحد يعرض 👆"
+            : "مافي إعلانات في قسم " + curFilter + " لسه"));
 
   list.forEach(a => {
     const realIndex = ads.indexOf(a);
@@ -1026,7 +1043,6 @@ function publishAd() {
 }
 
 function trackAndListenVisits() {
-  // عرض آخر قيمة محفوظة مؤقتاً ريثما يصل الرد من Firestore
   setVisitsDisplay(visits);
 
   if (!db) return;
@@ -1085,6 +1101,14 @@ bind("cancelPinBtn", closePinModal);
 bind("editImgBtn", () => document.getElementById("editImgInput").click());
 bind("saveEditBtn", saveEditedAd);
 bind("cancelEditBtn", closeEditModal);
+
+const searchEl = document.getElementById("searchInput");
+if (searchEl) {
+  searchEl.addEventListener("input", (e) => {
+    searchQuery = e.target.value || "";
+    render();
+  });
+}
 
 const modalWaBtn = document.getElementById("mWA");
 if (modalWaBtn) {
@@ -1172,6 +1196,10 @@ if (db) {
         saveLocal();
         render();
       } else if (ads.length > 0) {
+        adsSyncedOnce = true;
+        render();
+      } else {
+        adsSyncedOnce = true;
         render();
       }
     },
