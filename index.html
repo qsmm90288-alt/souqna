@@ -70,7 +70,7 @@ input,select,textarea{width:100%;padding:13px;border:1px solid #ddd;border-radiu
 .log-stat b{display:block;color:#15803d;font-size:16px;margin-top:3px}
 .log-item{border:1px solid #e5e7eb;border-radius:12px;padding:11px;margin-bottom:10px;text-align:right;background:#fff}
 .log-item b{display:block;font-size:14px;color:#111}
-.log-meta{font-size:12px;color:#555;margin-top:4px;line-height:1.5}
+.log-meta{font-size:12px;color:#555;margin-top:4px;line-height:1.5;white-space:pre-line}
 .log-item select{margin-top:8px;margin-bottom:0;padding:8px;font-size:13px}
 footer{padding:12px 16px 6px}
 </style>
@@ -172,7 +172,7 @@ footer{padding:12px 16px 6px}
   </div>
 </div>
 
-<!-- نافذة الرمز السري للإدارة عند التعديل أو الحذف أو متابعة العمولات -->
+<!-- نافذة الرمز السري للإدارة -->
 <div id="pinModal">
   <div id="pinModalBox">
     <div class="p">
@@ -224,6 +224,7 @@ footer{padding:12px 16px 6px}
 <script>
 const ADMIN_PIN = "1075";
 const COMMISSION_RATE = 0.01;
+const ADMIN_FLAG_KEY = "souqna_is_admin";
 
 const firebaseConfig = {
   apiKey: "AIzaSyAV6X853x5a6OhlYbG0TT3m1PujIRn0sx0",
@@ -244,6 +245,26 @@ try {
 } catch (e) {
   console.error("Firebase init error:", e);
   db = null;
+}
+
+// فحص رابط ?admin=1 أو ?admin=0 لتفعيل أو إلغاء استبعاد جهاز المدير
+(function syncAdminFlagFromUrl() {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("admin") === "1") {
+      localStorage.setItem(ADMIN_FLAG_KEY, "1");
+    } else if (params.get("admin") === "0") {
+      localStorage.removeItem(ADMIN_FLAG_KEY);
+    }
+  } catch (e) {}
+})();
+
+function isAdminDevice() {
+  try {
+    return localStorage.getItem(ADMIN_FLAG_KEY) === "1";
+  } catch (e) {
+    return false;
+  }
 }
 
 function sendAnalyticsEvent(eventName, params = {}) {
@@ -351,7 +372,7 @@ function saveLocal() {
 function setVisitsDisplay(val) {
   const n = Number(val);
   if (!Number.isFinite(n) || n < 0) return;
-  visits = Math.max(visits, Math.floor(n));
+  visits = Math.floor(n);
   try {
     localStorage.setItem("souqna_visits", String(visits));
   } catch (e) {}
@@ -509,6 +530,8 @@ function submitPin() {
     document.getElementById("pinError").innerText = "الرمز السري غير صحيح، حاول مرة أخرى";
     return;
   }
+  // حفظ الجهاز كجهاز إدارة حتى لا يُحسب ضمن الزوار مستقبلاً
+  try { localStorage.setItem(ADMIN_FLAG_KEY, "1"); } catch (e) {}
   const fn = pendingPinAction;
   closePinModal();
   if (typeof fn === "function") fn();
@@ -812,8 +835,10 @@ function render() {
   box.innerHTML = "";
 
   const sorted = sortAdsDesc(ads);
+  // إجمالي المعروض في السوق دائماً
+  setAdsCountDisplay(sorted.length);
+
   const list = curFilter === "الكل" ? sorted : sorted.filter(a => a.type === curFilter);
-  setAdsCountDisplay(list.length);
 
   const no = document.getElementById("noAds");
   no.style.display = list.length ? "none" : "block";
@@ -1001,24 +1026,25 @@ function publishAd() {
 }
 
 function trackAndListenVisits() {
+  // عرض آخر قيمة محفوظة مؤقتاً ريثما يصل الرد من Firestore
+  setVisitsDisplay(visits);
+
+  if (!db) return;
+
+  const visitRef = db.collection("stats").doc("visits");
+  const skipCounting = isAdminDevice();
+
   let countedInSession = false;
   try {
     countedInSession = sessionStorage.getItem("souqna_visit_counted") === "1";
-    if (!countedInSession) {
+    if (!skipCounting && !countedInSession) {
       sessionStorage.setItem("souqna_visit_counted", "1");
     }
   } catch (e) {
     countedInSession = false;
   }
 
-  const initialCount = countedInSession ? Math.max(1, visits) : visits + 1;
-  setVisitsDisplay(initialCount);
-
-  if (!db) return;
-
-  const visitRef = db.collection("stats").doc("visits");
-
-  if (!countedInSession && firebase.firestore && firebase.firestore.FieldValue) {
+  if (!skipCounting && !countedInSession && firebase.firestore && firebase.firestore.FieldValue) {
     visitRef.set(
       { count: firebase.firestore.FieldValue.increment(1), updatedAtMs: Date.now() },
       { merge: true }
@@ -1030,29 +1056,14 @@ function trackAndListenVisits() {
   visitRef.onSnapshot(
     (doc) => {
       if (doc.exists && typeof doc.data().count === "number" && Number.isFinite(doc.data().count)) {
-        const dbCount = Math.floor(doc.data().count);
-        if (dbCount >= 1) {
-          setVisitsDisplay(Math.max(visits, dbCount));
-        } else {
-          setVisitsDisplay(visits);
-        }
-      } else {
-        setVisitsDisplay(visits);
+        setVisitsDisplay(Math.floor(doc.data().count));
       }
     },
     (err) => {
       console.error("Visits snapshot error:", err);
-      setVisitsDisplay(visits);
     }
   );
 }
-
-setInterval(() => {
-  const el = document.getElementById("visitsCount");
-  if (el && (!el.textContent || el.textContent.trim() === "" || el.textContent.trim() === "0")) {
-    setVisitsDisplay(Math.max(1, visits));
-  }
-}, 1500);
 
 function bind(id, fn) {
   const el = document.getElementById(id);
