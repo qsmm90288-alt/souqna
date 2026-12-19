@@ -4,6 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>سوقنا - بيع واشتري مواشي</title>
+<meta name="description" content="منصة سوقنا لبيع وشراء المواشي والأعلاف والأدوية البيطرية. النشر مجاني، تواصل مباشر مع البائع، وعمولة 1% بعد البيع.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="سوقنا - بيع واشتري مواشي">
+<meta property="og:description" content="بيع واشتري ضان، ماعز، بقر، إبل، أعلاف وأدوية بيطرية بتواصل مباشر وعمولة 1% بعد البيع.">
+<meta property="og:url" content="https://qsmm90288-alt.github.io/souqna/">
+<meta property="og:locale" content="ar_AR">
 <style>
 *{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,Arial}
 body{background:#f6f1e7;padding-bottom:24px}
@@ -29,6 +35,7 @@ header p{margin-top:10px;opacity:.95}
 .blue{background:#1d4ed8;color:#fff}
 .red{background:#dc2626;color:#fff}
 .gray{background:#e5e7eb;color:#111}
+.share-btn{background:#0f766e;color:#fff}
 .admin{background:#fef3c7;margin:0 14px;border-radius:16px;padding:16px;text-align:center}
 .admin b{font-size:20px}
 .admin-actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}
@@ -115,6 +122,7 @@ footer{padding:12px 16px 6px}
   <div>📞 الإدارة: <b>0914212487</b></div>
   <div class="admin-actions">
     <a class="btn green2" id="btnAdminBox" href="https://api.whatsapp.com/send?phone=249914212487&text=%D8%B3%D9%84%D8%A7%D9%85%20%D8%B9%D9%84%D9%8A%D9%83%D9%85" target="_blank" rel="noopener">واتساب الإدارة</a>
+    <button class="btn share-btn" type="button" id="btnShareSite">📤 مشاركة سوقنا</button>
     <button class="btn black" type="button" id="btnOpenLogs">📊 متابعة العمولات</button>
   </div>
 </div>
@@ -179,6 +187,7 @@ footer{padding:12px 16px 6px}
       <p id="mExtra" style="margin:6px 0;color:#15803d;font-weight:700;font-size:13px"></p>
       <p id="mDesc" style="margin:8px 0;color:#444"></p>
       <a class="btn green2" id="mWA" href="https://api.whatsapp.com/send?phone=249914212487" target="_blank" rel="noopener">واتساب البائع 💬</a>
+      <button type="button" class="btn share-btn" id="shareAdBtn">📤 مشاركة الإعلان في واتساب</button>
       <button type="button" class="btn gray" id="copyPhoneBtn">📋 نسخ رقم البائع</button>
       <button type="button" class="btn black" id="closeModalBtn">إغلاق</button>
       <p class="safety-note">تنبيه: عاين الحلال أو السلعة وتأكد من شروط التوصيل والدفع قبل التحويل.</p>
@@ -241,6 +250,7 @@ footer{padding:12px 16px 6px}
 const ADMIN_PIN = "1075";
 const COMMISSION_RATE = 0.01;
 const ADMIN_FLAG_KEY = "souqna_is_admin";
+const SITE_URL = "https://qsmm90288-alt.github.io/souqna/";
 
 const firebaseConfig = {
   apiKey: "AIzaSyAV6X853x5a6OhlYbG0TT3m1PujIRn0sx0",
@@ -337,6 +347,17 @@ let pendingPinAction = null;
 let adsSyncedOnce = false;
 let currentModalAd = null;
 let adminLogsCache = [];
+
+function normalizeArabicSearch(text) {
+  return String(text || "")
+    .toLowerCase()
+    .replace(/[أإآ]/g, "ا")
+    .replace(/ى/g, "ي")
+    .replace(/ؤ/g, "و")
+    .replace(/ئ/g, "ي")
+    .replace(/ة/g, "ه")
+    .replace(/ود\s+/g, "");
+}
 
 function formatPrice(priceStr) {
   const digits = String(priceStr || "").replace(/[^0-9]/g, "");
@@ -444,6 +465,33 @@ function buildSellerWhatsAppUrl(ad) {
   return wnum
     ? "https://api.whatsapp.com/send?phone=" + wnum + "&text=" + encodeURIComponent(msg)
     : "https://api.whatsapp.com/send?phone=249914212487";
+}
+
+function shareSite() {
+  const text = "🐑 منصة سوقنا لبيع وشراء المواشي والأعلاف والأدوية البيطرية\n✅ النشر مجاني • 💰 عمولة 1% بعد البيع\n" + SITE_URL;
+  sendAnalyticsEvent("share_site", { method: "whatsapp_or_native" });
+  if (navigator.share) {
+    navigator.share({ title: "سوقنا", text: text, url: SITE_URL }).catch(() => {
+      window.open("https://api.whatsapp.com/send?text=" + encodeURIComponent(text), "_blank", "noopener");
+    });
+  } else {
+    window.open("https://api.whatsapp.com/send?text=" + encodeURIComponent(text), "_blank", "noopener");
+  }
+}
+
+function shareCurrentAd() {
+  if (!currentModalAd) return;
+  const a = currentModalAd;
+  const lines = [
+    `🐑 ${a.title}`,
+    `💰 السعر: ${formatPrice(a.price)} جنيه`,
+    `📍 ${a.city || "كل السودان"} • ${a.type || "أخرى"}`
+  ];
+  if (a.qty) lines.push(`📦 الكمية: ${a.qty}`);
+  if (a.condition) lines.push(`🏷️ الحالة: ${a.condition}`);
+  lines.push(`شاهد الإعلان في سوقنا: ${SITE_URL}`);
+  sendAnalyticsEvent("share_listing", { listing_id: String(a.id || a.title), category: String(a.type || "أخرى") });
+  window.open("https://api.whatsapp.com/send?text=" + encodeURIComponent(lines.join("\n")), "_blank", "noopener");
 }
 
 async function uploadAdImage(dataUrl, adIdHint = "ad") {
@@ -953,19 +1001,13 @@ function render() {
   const sorted = sortAdsDesc(ads);
   setAdsCountDisplay(sorted.length);
 
-  const q = searchQuery.trim().toLowerCase();
+  const q = normalizeArabicSearch(searchQuery.trim());
   const list = sorted.filter(a => {
-    const matchType = curFilter === "الكل" || a.type === curFilter;
+    const matchType = curFilter === "الكل" || normalizeArabicSearch(a.type) === normalizeArabicSearch(curFilter);
     if (!matchType) return false;
     if (!q) return true;
-    return (
-      a.title.toLowerCase().includes(q) ||
-      a.city.toLowerCase().includes(q) ||
-      a.type.toLowerCase().includes(q) ||
-      a.qty.toLowerCase().includes(q) ||
-      a.condition.toLowerCase().includes(q) ||
-      a.desc.toLowerCase().includes(q)
-    );
+    const hay = normalizeArabicSearch([a.title, a.city, a.type, a.qty, a.condition, a.desc].join(" "));
+    return hay.includes(q);
   });
 
   const no = document.getElementById("noAds");
@@ -1219,10 +1261,12 @@ bind("btnBrowse", () => document.getElementById("adsTitle").scrollIntoView({ beh
 bind("btnAdminTop", () => trackContactClick({ id: "admin", title: "استفسار ضمان سوقنا", phone: "249914212487" }, "admin_contact", "guarantee_box"));
 bind("btnDelivery", () => trackContactClick({ id: "delivery", title: "استفسار توصيل", phone: "249914212487" }, "admin_contact", "delivery_box"));
 bind("btnAdminBox", () => trackContactClick({ id: "admin_box", title: "تواصل واتساب الإدارة", phone: "249914212487" }, "admin_contact", "admin_box"));
+bind("btnShareSite", shareSite);
 bind("btnOpenLogs", () => requestAdminPin("متابعة العمولات", openAdminLogsModal));
 bind("closeLogsBtn", closeLogsModal);
 bind("imgBtn", () => document.getElementById("imgInput").click());
 bind("publishBtn", publishAd);
+bind("shareAdBtn", shareCurrentAd);
 bind("copyPhoneBtn", copySellerPhone);
 bind("closeModalBtn", closeModal);
 bind("confirmPinBtn", submitPin);
