@@ -326,7 +326,8 @@ const SITE_URL = "https://qsmm90288-alt.github.io/souqna/";
 const KNOWN_TYPES = ["ضان", "ماعز", "بقر", "إبل", "أعلاف", "أدوية بيطرية"];
 const MAX_PHOTOS = 2;
 const MAX_FILE_BYTES = 8 * 1024 * 1024;
-const UPLOAD_TIMEOUT_MS = 20000;
+const IMGBB_API_KEY = "f3e8b52ba535627343eee3947608be67";
+const UPLOAD_TIMEOUT_MS = 45000;
 const URL_TIMEOUT_MS = 10000;
 const SAVE_TIMEOUT_MS = 15000;
 const POST_COOLDOWN_MS = 45000;
@@ -360,7 +361,7 @@ function showToast(msg) {
   el.textContent = msg;
   el.classList.add("show");
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove("show"), 2800);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 3400);
 }
 
 function sendAnalyticsEvent(eventName, params = {}) {
@@ -392,16 +393,6 @@ function isCloudUrl(u) { return /^https?:\/\//i.test(String(u || "").trim()); }
 
 function withTimeout(promise, ms, label = "timeout") {
   return Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error(label)), ms))]);
-}
-
-function dataUrlToBlob(dataUrl) {
-  const parts = String(dataUrl || "").split(",");
-  if (parts.length < 2) return null;
-  const mime = (parts[0].match(/:(.*?);/) || [])[1] || "image/jpeg";
-  const bin = atob(parts[1]);
-  const arr = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
-  return new Blob([arr], { type: mime });
 }
 
 function normalizeArabicSearch(text) {
@@ -585,34 +576,54 @@ function shareCurrentAd() {
   window.open("https://api.whatsapp.com/send?text=" + encodeURIComponent(lines.join("\n")), "_blank", "noopener,noreferrer");
 }
 
-async function uploadSingleAdImage(dataUrl, adIdHint = "ad", index = 0) {
-  if (!dataUrl) return { url: "", uploadedToStorage: false };
-  if (isCloudUrl(dataUrl)) return { url: dataUrl, uploadedToStorage: true };
-  if (!dataUrl.startsWith("data:image/") || !storage) return { url: "", uploadedToStorage: false };
+async function uploadSingleAdImage(dataUrl) {
+  if (!dataUrl) return { url: "", uploadedToStorage: false, error: "" };
+  if (isCloudUrl(dataUrl)) return { url: dataUrl, uploadedToStorage: true, error: "" };
+  if (!IMGBB_API_KEY || IMGBB_API_KEY === "ضع_مفتاح_IMGBB_هنا") {
+    return { url: "", uploadedToStorage: false, error: "missing_imgbb_key" };
+  }
   try {
-    const blob = dataUrlToBlob(dataUrl);
-    if (!blob) return { url: "", uploadedToStorage: false };
-    const ref = storage.ref().child(`ads/${Date.now()}_${adIdHint}_${index}.jpg`);
-    await withTimeout(ref.put(blob, { contentType: blob.type || "image/jpeg" }), UPLOAD_TIMEOUT_MS, "upload_timeout");
-    const url = await withTimeout(ref.getDownloadURL(), URL_TIMEOUT_MS, "url_timeout");
-    return { url, uploadedToStorage: true };
+    const base64 = String(dataUrl).split(",")[1];
+    if (!base64) return { url: "", uploadedToStorage: false, error: "invalid_image_data" };
+
+    const formData = new FormData();
+    formData.append("image", base64);
+
+    const res = await withTimeout(
+      fetch(`https://api.imgbb.com/1/upload?key=${encodeURIComponent(IMGBB_API_KEY)}`, {
+        method: "POST",
+        body: formData
+      }),
+      UPLOAD_TIMEOUT_MS,
+      "upload_timeout"
+    );
+    const json = await res.json().catch(() => null);
+    const imgUrl = json?.data?.display_url || json?.data?.url || "";
+    if (json && json.success && imgUrl) {
+      return { url: imgUrl, uploadedToStorage: true, error: "" };
+    }
+    return { url: "", uploadedToStorage: false, error: json?.error?.message || "imgbb_upload_failed" };
   } catch (err) {
-    console.error("Storage upload error:", err);
-    return { url: "", uploadedToStorage: false };
+    console.error("ImgBB upload error:", err);
+    return { url: "", uploadedToStorage: false, error: err?.code || err?.message || "network_error" };
   }
 }
 
 async function uploadAdImages(imgs, adIdHint = "ad") {
   const list = (imgs || []).slice(0, MAX_PHOTOS);
-  if (!list.length) return { urls: [], failedCount: 0 };
+  if (!list.length) return { urls: [], failedCount: 0, lastError: "" };
   const results = await Promise.all(list.map((img, i) => uploadSingleAdImage(img, adIdHint, i)));
   const urls = [];
   let failedCount = 0;
+  let lastError = "";
   for (const res of results) {
     if (res.uploadedToStorage && res.url) urls.push(res.url);
-    else failedCount++;
+    else {
+      failedCount++;
+      lastError = res.error || "imgbb_upload_failed";
+    }
   }
-  return { urls, failedCount };
+  return { urls, failedCount, lastError };
 }
 
 function queuePendingClick(payload) {
@@ -1139,7 +1150,7 @@ async function publishAd() {
   const uploadRes = await uploadAdImages(currentImgs, "new");
   if (currentImgs.length && !uploadRes.urls.length) {
     btn.disabled = false; btn.textContent = "+ أضف إعلان مجاني - بيع هسي";
-    showToast("تعذر رفع الصور للسحابة، أعد المحاولة أو انشر بدون صور");
+    showToast("تعذر رفع الصور (" + (uploadRes.lastError || "حاول مرة أخرى") + ")");
     return;
   }
 
