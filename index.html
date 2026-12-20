@@ -214,7 +214,7 @@ footer{padding:12px 16px 6px}
   <div id="authModalBox">
     <div class="p">
       <h3 id="authTitle">🔐 دخول الإدارة</h3>
-      <p id="authDesc" style="font-size:13px;color:#555;margin-bottom:12px">سجّل دخولك بحساب الإدارة في Firebase Auth</p>
+      <p id="authDesc" style="font-size:13px;color:#555;margin-bottom:12px">سجّل دخولك بحساب الإدارة المعتمد في Firebase Auth</p>
       <input id="authEmail" type="email" placeholder="البريد الإلكتروني للإدارة">
       <input id="authPassword" type="password" placeholder="كلمة المرور">
       <div id="authError"></div>
@@ -505,7 +505,7 @@ async function trackContactClick(ad, contactType = "whatsapp", source = "card") 
   const adTitle = ad && ad.title ? String(ad.title) : "تواصل عام";
   const sellerPhone = ad && ad.phone ? String(ad.phone) : "249914212487";
   const price = ad && ad.price ? String(ad.price) : "";
-  const city = ad && ad.city ? String(ad.city) : "";
+  const city = ad && ad.city ? String(a.city) : "";
   const category = ad && ad.type ? String(ad.type) : (contactType === "admin_contact" ? "إدارة" : "غير محدد");
 
   sendAnalyticsEvent(contactType === "whatsapp" ? "whatsapp_click" : "admin_contact_click", {
@@ -568,6 +568,17 @@ function compressImage(file, maxW, quality, callback) {
   r.readAsDataURL(file);
 }
 
+async function verifyIsAdmin(user) {
+  if (!user || !db) return false;
+  try {
+    const snap = await db.collection("admins").doc(user.uid).get();
+    return snap.exists && snap.data()?.active === true;
+  } catch (e) {
+    console.error("Admin check error:", e);
+    return false;
+  }
+}
+
 function updateAdminAuthUI() {
   const badge = document.getElementById("adminStatusBadge");
   const authBtn = document.getElementById("btnAdminAuth");
@@ -586,7 +597,7 @@ function requireAdminAuth(actionLabel, onSuccess) {
   if (!auth) { showToast("Firebase Auth غير متاح في هذه الصفحة"); return; }
   pendingAuthAction = onSuccess;
   document.getElementById("authTitle").innerText = "🔐 دخول الإدارة - " + actionLabel;
-  document.getElementById("authDesc").innerText = "أدخل بريد وكلمة مرور حساب الإدارة في Firebase Auth";
+  document.getElementById("authDesc").innerText = "أدخل بريد وكلمة مرور حساب الإدارة المعتمد في Firebase Auth";
   document.getElementById("authError").innerText = "";
   document.getElementById("authModal").style.display = "flex";
   setTimeout(() => document.getElementById("authEmail")?.focus(), 100);
@@ -608,9 +619,19 @@ function submitAdminAuth() {
   btn.disabled = true;
   btn.textContent = "جارٍ التحقق...";
   auth.signInWithEmailAndPassword(email, pass)
-    .then(() => {
+    .then(async (cred) => {
+      const ok = await verifyIsAdmin(cred.user);
       btn.disabled = false;
       btn.textContent = "تسجيل الدخول";
+      if (!ok) {
+        adminUser = null;
+        updateAdminAuthUI();
+        await auth.signOut().catch(() => {});
+        errEl.innerText = "هذا الحساب غير مضاف في مجموعة admins بصلاحية active: true";
+        return;
+      }
+      adminUser = cred.user;
+      updateAdminAuthUI();
       const fn = pendingAuthAction;
       closeAuthModal();
       showToast("تم تسجيل دخول الإدارة ✅");
@@ -728,7 +749,7 @@ function openAdminLogsModal() {
       renderAdminLogs();
     })
     .catch(() => {
-      listEl.innerHTML = '<p style="color:#dc2626;font-size:13px">تعذر جلب السجلات (قراءة contact_logs مقفولة حالياً في القواعد المؤقتة).</p>';
+      listEl.innerHTML = '<p style="color:#dc2626;font-size:13px">تعذر جلب السجلات (تحقق من صلاحيات الأدمن في قواعد Firestore).</p>';
     });
 }
 
@@ -888,7 +909,7 @@ function executeDeleteAd() {
   if (!db) { removeLocally("تم حذف الإعلان ✅"); return; }
   db.collection("ads").doc(id).delete()
     .then(() => removeLocally("تم حذف الإعلان نهائياً ✅"))
-    .catch(() => showToast("تعذر الحذف (الحذف مقفول حالياً في قواعد Firestore المؤقتة)"));
+    .catch(() => showToast("تعذر الحذف (تحقق من صلاحيات الأدمن في قواعد Firestore)"));
 }
 
 function render() {
@@ -1158,8 +1179,21 @@ render();
 trackAndListenVisits();
 
 if (auth) {
-  auth.onAuthStateChanged(user => {
-    adminUser = user || null;
+  auth.onAuthStateChanged(async (user) => {
+    if (!user) {
+      adminUser = null;
+      updateAdminAuthUI();
+      return;
+    }
+    const ok = await verifyIsAdmin(user);
+    if (!ok) {
+      adminUser = null;
+      updateAdminAuthUI();
+      await auth.signOut().catch(() => {});
+      showToast("هذا الحساب لا يملك صلاحية أدمن مفعّلة");
+      return;
+    }
+    adminUser = user;
     updateAdminAuthUI();
   });
 }
