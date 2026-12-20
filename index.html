@@ -52,6 +52,7 @@ h2.sec{padding:14px;text-align:center;font-size:24px}
 @media(max-width:420px){#ads{grid-template-columns:1fr}}
 .ad{background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.07);display:flex;flex-direction:column;position:relative}
 .ad img{width:100%;height:148px;object-fit:cover;background:#eee}
+.photo-count-badge{position:absolute;top:8px;left:8px;background:rgba(17,24,39,.78);color:#fff;padding:3px 8px;border-radius:999px;font-size:11px;font-weight:700}
 .status-badge{position:absolute;top:8px;right:8px;padding:4px 9px;border-radius:999px;font-size:11px;font-weight:800;color:#fff;background:#15803d}
 .status-badge.reserved{background:#d97706}
 .status-badge.sold{background:#dc2626}
@@ -70,13 +71,26 @@ form h3{margin-bottom:12px;text-align:center}
 form.highlight{outline:3px solid #facc15}
 input,select,textarea{width:100%;padding:13px;border:1px solid #ddd;border-radius:12px;margin-bottom:10px;font-size:15px;background:#fff}
 .price-hint{margin:-6px 0 10px;font-size:12.5px;color:#15803d;font-weight:700;min-height:18px}
-#imgBtn,#editImgBtn{border:2px dashed #15803d;background:#f0fdf4;padding:16px;border-radius:12px;text-align:center;font-weight:800;cursor:pointer;margin-bottom:10px}
-#preview,#editPreview{width:100%;max-height:220px;object-fit:cover;border-radius:12px;display:none;margin-bottom:10px}
+#imgBtn,#editImgBtn{border:2px dashed #15803d;background:#f0fdf4;padding:16px;border-radius:12px;text-align:center;font-weight:800;cursor:pointer;margin-bottom:8px}
+.preview-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
+.preview-item{position:relative;border-radius:10px;overflow:hidden;border:1px solid #d1d5db;aspect-ratio:1/1;background:#f3f4f6}
+.preview-item img{width:100%;height:100%;object-fit:cover;display:block}
+.preview-remove{position:absolute;top:4px;left:4px;width:22px;height:22px;border-radius:999px;border:0;background:rgba(220,38,38,.92);color:#fff;font-weight:900;font-size:13px;cursor:pointer;line-height:1}
+.extra-toggle{width:100%;background:#f9fafb;border:1px solid #e5e7eb;color:#111;padding:11px 14px;border-radius:12px;font-size:14px;font-weight:800;cursor:pointer;margin-bottom:10px;text-align:right}
+.extra-panel{display:none;background:#fafafa;border:1px solid #ececec;border-radius:12px;padding:12px;margin-bottom:10px}
+.extra-panel.open{display:block}
+.gallery-wrap{position:relative;background:#111}
+.gallery-wrap img{width:100%;height:240px;object-fit:cover;display:block}
+.gallery-nav{position:absolute;top:50%;transform:translateY(-50%);background:rgba(0,0,0,.55);color:#fff;border:0;width:34px;height:34px;border-radius:999px;font-size:18px;font-weight:900;cursor:pointer}
+.gallery-prev{right:10px}
+.gallery-next{left:10px}
+.gallery-dots{display:flex;gap:6px;justify-content:center;padding:8px 0;background:#111}
+.gallery-dot{width:8px;height:8px;border-radius:999px;background:#6b7280;border:0;cursor:pointer;padding:0}
+.gallery-dot.active{background:#facc15;width:18px}
 #modal,#editModal,#authModal,#logsModal,#confirmModal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:99;align-items:center;justify-content:center;padding:16px;overflow-y:auto}
 #modalBox,#editModalBox,#authModalBox,#logsModalBox,#confirmModalBox{background:#fff;width:100%;max-width:440px;border-radius:18px;overflow:hidden;max-height:92vh;overflow-y:auto}
 #logsModalBox{max-width:520px}
 #authModalBox,#confirmModalBox{max-width:380px}
-#modalBox img{width:100%;height:240px;object-fit:cover}
 #modalBox .p,#editModalBox .p,#authModalBox .p,#logsModalBox .p,#confirmModalBox .p{padding:16px;text-align:center}
 .safety-note{margin-top:10px;font-size:12px;color:#6b7280;line-height:1.5}
 #editModalBox{text-align:right}
@@ -160,29 +174,36 @@ footer{padding:12px 16px 6px}
 <input id="fPrice" type="number" min="1" placeholder="السعر بالجنيه - مثال: 520000">
 <div class="price-hint" id="fPriceHint"></div>
 <input id="fCity" placeholder="المدينة - مثال: الكاملين، الخرطوم، مدني...">
-<input id="fPhone" type="tel" placeholder="رقم واتسابك - مثال: 0912345678">
-<div id="imgBtn">📷 اختار صورة من الاستديو</div>
-<input type="file" id="imgInput" accept="image/*" style="display:none">
-<img id="preview" alt="معاينة الصورة">
-<label style="display:block;font-weight:800;margin-bottom:8px">نوع العرض - اختر أو اكتب بيدك:</label>
+<input id="fPhone" type="tel" dir="rtl" placeholder="رقم واتسابك - مثال: 09123456789">
+
+<div id="imgBtn">📷 اختار صور من الاستديو (حتى 4 صور)</div>
+<input type="file" id="imgInput" accept="image/*" multiple style="display:none">
+<div id="previewGrid" class="preview-grid"></div>
+
+<label style="display:block;font-weight:800;margin-bottom:8px">نوع العرض:</label>
 <div id="typeChips" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
 <button class="type-chip" type="button" data-type="ضان">🐑 ضان</button>
 <button class="type-chip" type="button" data-type="ماعز">🐐 ماعز</button>
 <button class="type-chip" type="button" data-type="بقر">🐄 بقر</button>
 <button class="type-chip" type="button" data-type="إبل">🐪 إبل</button>
 <button class="type-chip" type="button" data-type="أعلاف">🌾 أعلاف</button>
-<button class="type-chip" type="button" data-type="أدوية بيطرية">💊 أدوية بيطرية</button>
+<button class="type-chip" type="button" data-type="أدوية بيطرية">💊 أدوية</button>
 <button class="type-chip" type="button" data-type="أخرى">أخرى</button>
 </div>
-<input id="fType" placeholder="اكتب النوع هنا - مثال: ضان، ماعز، بقر...">
-<select id="fStatus">
-  <option value="available">🟢 متاح للبيع</option>
-  <option value="reserved">🟡 محجوز مؤقتاً</option>
-  <option value="sold">🔴 تم البيع</option>
-</select>
-<input id="fQty" placeholder="العدد أو الكمية - مثال: 4 راس أو 20 جوال">
-<input id="fCondition" placeholder="الحالة/الغرض - مثال: أضاحي، تسمين، إنتاج، حصاد جديد">
-<textarea id="fDesc" rows="3" placeholder="وصف: العمر، الصحة، الوزن ..."></textarea>
+<input id="fType" placeholder="اكتب النوع هنا..." style="display:none">
+
+<button type="button" class="extra-toggle" id="toggleExtraBtn">➕ تفاصيل إضافية (الحالة، الكمية، الغرض)</button>
+<div id="extraPanel" class="extra-panel">
+  <select id="fStatus">
+    <option value="available">🟢 متاح للبيع</option>
+    <option value="reserved">🟡 محجوز مؤقتاً</option>
+    <option value="sold">🔴 تم البيع</option>
+  </select>
+  <input id="fQty" placeholder="العدد أو الكمية - مثال: 4 راس أو 20 جوال">
+  <input id="fCondition" placeholder="الحالة/الغرض - مثال: أضاحي، تسمين، إنتاج">
+</div>
+
+<textarea id="fDesc" rows="3" placeholder="الوصف: العمر، الصحة، الوزن، الكمية..."></textarea>
 
 <button type="button" class="btn green" id="publishBtn">+ أضف إعلان مجاني - بيع هسي</button>
 </form>
@@ -195,7 +216,12 @@ footer{padding:12px 16px 6px}
 
 <div id="modal">
   <div id="modalBox">
-    <img id="mImg" alt="صورة الإعلان">
+    <div class="gallery-wrap">
+      <img id="mImg" alt="صورة الإعلان">
+      <button type="button" class="gallery-nav gallery-prev" id="galleryPrev" aria-label="الصورة السابقة">›</button>
+      <button type="button" class="gallery-nav gallery-next" id="galleryNext" aria-label="الصورة التالية">‹</button>
+    </div>
+    <div class="gallery-dots" id="galleryDots"></div>
     <div class="p">
       <h3 id="mTitle"></h3>
       <div class="price" id="mPrice"></div>
@@ -244,7 +270,7 @@ footer{padding:12px 16px 6px}
       <input id="eTitle" placeholder="عنوان العرض">
       <input id="ePrice" type="number" min="1" placeholder="السعر بالجنيه">
       <input id="eCity" placeholder="المدينة">
-      <input id="ePhone" type="tel" placeholder="رقم الواتساب">
+      <input id="ePhone" type="tel" dir="rtl" placeholder="رقم الواتساب">
       <input id="eType" placeholder="النوع">
       <select id="eStatus">
         <option value="available">🟢 متاح للبيع</option>
@@ -254,9 +280,9 @@ footer{padding:12px 16px 6px}
       <input id="eQty" placeholder="العدد أو الكمية">
       <input id="eCondition" placeholder="الحالة/الغرض">
       <textarea id="eDesc" rows="3" placeholder="الوصف"></textarea>
-      <div id="editImgBtn">📷 تغيير الصورة (اختياري)</div>
-      <input type="file" id="editImgInput" accept="image/*" style="display:none">
-      <img id="editPreview" alt="معاينة الصورة المعدلة">
+      <div id="editImgBtn">📷 إضافة/تغيير الصور (حتى 4 صور)</div>
+      <input type="file" id="editImgInput" accept="image/*" multiple style="display:none">
+      <div id="editPreviewGrid" class="preview-grid"></div>
       <button type="button" class="btn green" id="saveEditBtn">حفظ التعديلات ✅</button>
       <button type="button" class="btn black" id="cancelEditBtn">إلغاء</button>
     </div>
@@ -282,6 +308,7 @@ footer{padding:12px 16px 6px}
 <script>
 const COMMISSION_RATE = 0.01;
 const SITE_URL = "https://qsmm90288-alt.github.io/souqna/";
+const MAX_PHOTOS = 4;
 
 const firebaseConfig = {
   apiKey: "AIzaSyAV6X853x5a6OhlYbG0TT3m1PujIRn0sx0",
@@ -340,13 +367,15 @@ let ads = [];
 let visits = 0;
 let curFilter = "الكل";
 let searchQuery = "";
-let currentImg = "";
+let currentImgs = [];
 let editingId = "";
-let editingImg = "";
+let editingImgs = [];
 let pendingAuthAction = null;
 let pendingDeleteId = "";
 let adsSyncedOnce = false;
 let currentModalAd = null;
+let modalPhotos = [];
+let modalPhotoIndex = 0;
 let adminLogsCache = [];
 
 function normalizeArabicSearch(text) {
@@ -392,6 +421,12 @@ function norm(a) {
     (a.createdAt && typeof a.createdAt.toMillis === "function") ? a.createdAt.toMillis() :
     (typeof a.createdAt === "number") ? a.createdAt : 0;
 
+  const imgs = Array.isArray(a.imgs)
+    ? a.imgs.map(u => String(u || "").trim()).filter(Boolean).slice(0, MAX_PHOTOS)
+    : [];
+  const primaryImg = String(a.img || a.image || a.imageUrl || a.photo || imgs[0] || "").trim();
+  const finalImgs = imgs.length ? imgs : (primaryImg ? [primaryImg] : []);
+
   return {
     id: String(a.id || ""),
     title: String(a.title || a.name || "عرض بدون عنوان").trim(),
@@ -403,7 +438,8 @@ function norm(a) {
     qty: String(a.qty || "").trim(),
     condition: String(a.condition || "").trim(),
     desc: String(a.desc || a.description || a.details || "").trim(),
-    img: String(a.img || a.image || a.imageUrl || a.photo || "").trim(),
+    img: primaryImg,
+    imgs: finalImgs,
     clicksCount: Number(a.clicksCount || 0) || 0,
     createdAtMs
   };
@@ -426,7 +462,10 @@ function loadLocal() {
 
 function saveLocal() {
   try {
-    const safeAds = ads.map(a => ({ ...a, img: (a.img && a.img.startsWith("http")) ? a.img : "" }));
+    const safeAds = ads.map(a => {
+      const safeImgs = (a.imgs || []).filter(u => u && u.startsWith("http")).slice(0, MAX_PHOTOS);
+      return { ...a, img: safeImgs[0] || "", imgs: safeImgs };
+    });
     localStorage.setItem("souqna_ads", JSON.stringify(safeAds));
   } catch (e) {}
 }
@@ -498,13 +537,13 @@ function shareCurrentAd() {
   window.open("https://api.whatsapp.com/send?text=" + encodeURIComponent(lines.join("\n")), "_blank", "noopener,noreferrer");
 }
 
-async function uploadAdImage(dataUrl, adIdHint = "ad") {
+async function uploadSingleAdImage(dataUrl, adIdHint = "ad", index = 0) {
   if (!dataUrl || !dataUrl.startsWith("data:image/")) return dataUrl || "";
   if (!storage) return dataUrl;
   try {
     const res = await fetch(dataUrl);
     const blob = await res.blob();
-    const path = `ads/${Date.now()}_${adIdHint}.jpg`;
+    const path = `ads/${Date.now()}_${adIdHint}_${index}.jpg`;
     const ref = storage.ref().child(path);
     await ref.put(blob, { contentType: "image/jpeg" });
     return await ref.getDownloadURL();
@@ -512,6 +551,16 @@ async function uploadAdImage(dataUrl, adIdHint = "ad") {
     console.error("Storage upload fallback:", err);
     return dataUrl;
   }
+}
+
+async function uploadAdImages(imgs, adIdHint = "ad") {
+  const list = (imgs || []).slice(0, MAX_PHOTOS);
+  const uploaded = [];
+  for (let i = 0; i < list.length; i++) {
+    const url = await uploadSingleAdImage(list[i], adIdHint, i);
+    if (url) uploaded.push(url);
+  }
+  return uploaded;
 }
 
 async function trackContactClick(ad, contactType = "whatsapp", source = "card") {
@@ -581,6 +630,28 @@ function compressImage(file, maxW, quality, callback) {
     im.src = r.result;
   };
   r.readAsDataURL(file);
+}
+
+function renderPreviewGrid(containerId, list, onRemove) {
+  const box = document.getElementById(containerId);
+  if (!box) return;
+  box.innerHTML = "";
+  list.forEach((src, idx) => {
+    const item = document.createElement("div");
+    item.className = "preview-item";
+    const img = document.createElement("img");
+    img.src = src;
+    img.alt = `صورة ${idx + 1}`;
+    const rm = document.createElement("button");
+    rm.type = "button";
+    rm.className = "preview-remove";
+    rm.textContent = "×";
+    rm.setAttribute("aria-label", "حذف الصورة");
+    rm.addEventListener("click", () => onRemove(idx));
+    item.appendChild(img);
+    item.appendChild(rm);
+    box.appendChild(item);
+  });
 }
 
 async function verifyIsAdmin(user) {
@@ -778,9 +849,18 @@ function goToSell() {
 }
 
 function pickType(tp, btn) {
-  document.getElementById("fType").value = tp;
+  const customInput = document.getElementById("fType");
   document.querySelectorAll(".type-chip").forEach(c => c.classList.remove("selected"));
   if (btn) btn.classList.add("selected");
+
+  if (tp === "أخرى") {
+    customInput.style.display = "block";
+    customInput.value = "";
+    customInput.focus();
+  } else {
+    customInput.style.display = "none";
+    customInput.value = tp;
+  }
 }
 
 function setFilter(tp, btn) {
@@ -791,17 +871,45 @@ function setFilter(tp, btn) {
   render();
 }
 
-function closeModal() { document.getElementById("modal").style.display = "none"; currentModalAd = null; }
-function closeEditModal() { document.getElementById("editModal").style.display = "none"; editingId = ""; editingImg = ""; document.getElementById("editImgInput").value = ""; }
+function closeModal() { document.getElementById("modal").style.display = "none"; currentModalAd = null; modalPhotos = []; modalPhotoIndex = 0; }
+function closeEditModal() { document.getElementById("editModal").style.display = "none"; editingId = ""; editingImgs = []; document.getElementById("editImgInput").value = ""; renderPreviewGrid("editPreviewGrid", [], () => {}); }
+
+function renderGallerySlide() {
+  const mi = document.getElementById("mImg");
+  const prevBtn = document.getElementById("galleryPrev");
+  const nextBtn = document.getElementById("galleryNext");
+  const dotsBox = document.getElementById("galleryDots");
+  const list = modalPhotos.length ? modalPhotos : [PLACEHOLDER_IMG];
+  modalPhotoIndex = ((modalPhotoIndex % list.length) + list.length) % list.length;
+
+  mi.onerror = function () { this.onerror = null; this.src = PLACEHOLDER_IMG; };
+  mi.src = list[modalPhotoIndex] || PLACEHOLDER_IMG;
+
+  const multi = list.length > 1;
+  prevBtn.style.display = multi ? "block" : "none";
+  nextBtn.style.display = multi ? "block" : "none";
+  dotsBox.style.display = multi ? "flex" : "none";
+  dotsBox.innerHTML = "";
+  if (multi) {
+    list.forEach((_, idx) => {
+      const dot = document.createElement("button");
+      dot.type = "button";
+      dot.className = "gallery-dot" + (idx === modalPhotoIndex ? " active" : "");
+      dot.setAttribute("aria-label", `صورة ${idx + 1}`);
+      dot.addEventListener("click", () => { modalPhotoIndex = idx; renderGallerySlide(); });
+      dotsBox.appendChild(dot);
+    });
+  }
+}
 
 function viewAd(ad) {
   if (!ad) return;
   currentModalAd = ad;
+  modalPhotos = (ad.imgs && ad.imgs.length) ? ad.imgs.slice(0, MAX_PHOTOS) : (ad.img ? [ad.img] : []);
+  modalPhotoIndex = 0;
   sendAnalyticsEvent("view_listing", { listing_id: String(ad.id || ad.title), category: String(ad.type || "أخرى") });
 
-  const mi = document.getElementById("mImg");
-  mi.onerror = function () { this.onerror = null; this.src = PLACEHOLDER_IMG; };
-  mi.src = ad.img || PLACEHOLDER_IMG;
+  renderGallerySlide();
 
   const st = getStatusMeta(ad.status);
   document.getElementById("mTitle").innerText = ad.title;
@@ -845,7 +953,7 @@ function fallbackCopy(text, done) {
 function openEditAd(ad) {
   if (!ad) return;
   editingId = ad.id;
-  editingImg = ad.img || "";
+  editingImgs = (ad.imgs && ad.imgs.length) ? ad.imgs.slice(0, MAX_PHOTOS) : (ad.img ? [ad.img] : []);
   document.getElementById("eTitle").value = ad.title || "";
   document.getElementById("ePrice").value = ad.price || "";
   document.getElementById("eCity").value = ad.city || "";
@@ -856,9 +964,10 @@ function openEditAd(ad) {
   document.getElementById("eCondition").value = ad.condition || "";
   document.getElementById("eDesc").value = ad.desc || "";
 
-  const pv = document.getElementById("editPreview");
-  if (editingImg) { pv.src = editingImg; pv.style.display = "block"; }
-  else { pv.src = ""; pv.style.display = "none"; }
+  renderPreviewGrid("editPreviewGrid", editingImgs, idx => {
+    editingImgs.splice(idx, 1);
+    renderPreviewGrid("editPreviewGrid", editingImgs, arguments.callee);
+  });
   document.getElementById("editModal").style.display = "flex";
 }
 
@@ -885,10 +994,11 @@ async function saveEditedAd() {
   btn.disabled = true;
   btn.textContent = "جارٍ الحفظ...";
 
-  const finalImg = await uploadAdImage(editingImg || "", target.id || "edit");
+  const finalImgs = await uploadAdImages(editingImgs, target.id || "edit");
   const updatedFields = {
     title, price, city, phone, type, status, qty, condition, desc,
-    img: finalImg || "",
+    img: finalImgs[0] || "",
+    imgs: finalImgs,
     createdAtMs: target.createdAtMs || Date.now()
   };
 
@@ -953,6 +1063,14 @@ function render() {
     const badge = document.createElement("span");
     badge.className = "status-badge " + st.cls;
     badge.textContent = st.label;
+
+    const photoCount = (a.imgs && a.imgs.length) ? a.imgs.length : (a.img ? 1 : 0);
+    let countBadge = null;
+    if (photoCount > 1) {
+      countBadge = document.createElement("span");
+      countBadge.className = "photo-count-badge";
+      countBadge.textContent = `📷 ${photoCount}`;
+    }
 
     const img = document.createElement("img");
     img.src = a.img || PLACEHOLDER_IMG;
@@ -1027,6 +1145,7 @@ function render() {
     }
 
     d.appendChild(badge);
+    if (countBadge) d.appendChild(countBadge);
     d.appendChild(img);
     d.appendChild(inn);
     box.appendChild(d);
@@ -1035,10 +1154,13 @@ function render() {
 
 function resetSellForm() {
   document.getElementById("sellForm").reset();
-  currentImg = "";
+  currentImgs = [];
   updatePriceHint();
-  const pv = document.getElementById("preview");
-  if (pv) { pv.src = ""; pv.style.display = "none"; }
+  renderPreviewGrid("previewGrid", [], () => {});
+  const customType = document.getElementById("fType");
+  if (customType) { customType.style.display = "none"; customType.value = ""; }
+  const panel = document.getElementById("extraPanel");
+  if (panel) panel.classList.remove("open");
   document.querySelectorAll(".type-chip").forEach(c => c.classList.remove("selected"));
   curFilter = "الكل";
   document.querySelectorAll(".filter-btn").forEach(c => c.classList.remove("active"));
@@ -1067,11 +1189,12 @@ async function publishAd() {
   btn.textContent = "جارٍ النشر...";
 
   const nowMs = Date.now();
-  const finalImg = await uploadAdImage(currentImg || "", "new");
+  const finalImgs = await uploadAdImages(currentImgs, "new");
 
   const adData = {
     title, price, city: city || "كل السودان", phone, type, status, qty, condition, desc,
-    img: finalImg || "",
+    img: finalImgs[0] || "",
+    imgs: finalImgs,
     clicksCount: 0,
     createdAtMs: nowMs,
     createdAt: (typeof firebase !== "undefined" && firebase.firestore?.FieldValue)
@@ -1080,7 +1203,7 @@ async function publishAd() {
   };
 
   const finishUI = (msg, mode) => {
-    sendAnalyticsEvent("create_listing", { category: type, storage_mode: mode });
+    sendAnalyticsEvent("create_listing", { category: type, storage_mode: mode, photos_count: finalImgs.length });
     btn.disabled = false;
     btn.textContent = "+ أضف إعلان مجاني - بيع هسي";
     resetSellForm();
@@ -1143,10 +1266,13 @@ bind("btnOpenLogs", () => requireAdminAuth("متابعة العمولات", open
 bind("btnAdminAuth", handleAdminAuthButton);
 bind("closeLogsBtn", closeLogsModal);
 bind("imgBtn", () => document.getElementById("imgInput").click());
+bind("toggleExtraBtn", () => document.getElementById("extraPanel")?.classList.toggle("open"));
 bind("publishBtn", publishAd);
 bind("shareAdBtn", shareCurrentAd);
 bind("copyPhoneBtn", copySellerPhone);
 bind("closeModalBtn", closeModal);
+bind("galleryPrev", () => { modalPhotoIndex++; renderGallerySlide(); });
+bind("galleryNext", () => { modalPhotoIndex--; renderGallerySlide(); });
 bind("confirmAuthBtn", submitAdminAuth);
 bind("cancelAuthBtn", closeAuthModal);
 bind("confirmYesBtn", executeDeleteAd);
@@ -1169,28 +1295,39 @@ document.getElementById("authPassword")?.addEventListener("keydown", e => { if (
 document.querySelectorAll(".filter-btn").forEach(btn => btn.addEventListener("click", () => setFilter(btn.dataset.filter, btn)));
 document.querySelectorAll(".type-chip").forEach(chip => chip.addEventListener("click", () => pickType(chip.dataset.type, chip)));
 
-document.getElementById("imgInput")?.addEventListener("change", function (e) {
-  const f = e.target.files[0];
-  if (!f) return;
-  compressImage(f, 700, 0.65, dataUrl => {
-    if (!dataUrl) { e.target.value = ""; return; }
-    currentImg = dataUrl;
-    const p = document.getElementById("preview");
-    p.src = currentImg;
-    p.style.display = "block";
+function handleMultiPhotoInput(inputEl, targetList, gridId) {
+  const files = Array.from(inputEl.files || []);
+  if (!files.length) return;
+  const remaining = MAX_PHOTOS - targetList.length;
+  if (remaining <= 0) {
+    showToast(`الحد الأقصى ${MAX_PHOTOS} صور`);
+    inputEl.value = "";
+    return;
+  }
+  const batch = files.slice(0, remaining);
+  if (files.length > remaining) showToast(`تم اختيار أول ${remaining} صور فقط (الحد ${MAX_PHOTOS})`);
+
+  const refresh = () => renderPreviewGrid(gridId, targetList, i => {
+    targetList.splice(i, 1);
+    refresh();
   });
+
+  batch.forEach(file => {
+    compressImage(file, 700, 0.65, dataUrl => {
+      if (!dataUrl) return;
+      targetList.push(dataUrl);
+      refresh();
+    });
+  });
+  inputEl.value = "";
+}
+
+document.getElementById("imgInput")?.addEventListener("change", function () {
+  handleMultiPhotoInput(this, currentImgs, "previewGrid");
 });
 
-document.getElementById("editImgInput")?.addEventListener("change", function (e) {
-  const f = e.target.files[0];
-  if (!f) return;
-  compressImage(f, 700, 0.65, dataUrl => {
-    if (!dataUrl) { e.target.value = ""; return; }
-    editingImg = dataUrl;
-    const p = document.getElementById("editPreview");
-    p.src = editingImg;
-    p.style.display = "block";
-  });
+document.getElementById("editImgInput")?.addEventListener("change", function () {
+  handleMultiPhotoInput(this, editingImgs, "editPreviewGrid");
 });
 
 loadLocal();
