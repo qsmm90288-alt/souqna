@@ -310,6 +310,9 @@ footer{padding:12px 16px 6px}
 const COMMISSION_RATE = 0.01;
 const SITE_URL = "https://qsmm90288-alt.github.io/souqna/";
 const MAX_PHOTOS = 4;
+const UPLOAD_TIMEOUT_MS = 20000;
+const URL_TIMEOUT_MS = 10000;
+const SAVE_TIMEOUT_MS = 15000;
 
 const firebaseConfig = {
   apiKey: "AIzaSyAV6X853x5a6OhlYbG0TT3m1PujIRn0sx0",
@@ -379,6 +382,25 @@ let currentModalAd = null;
 let modalPhotos = [];
 let modalPhotoIndex = 0;
 let adminLogsCache = [];
+let renderTimer = null;
+
+function withTimeout(promise, ms, label = "timeout") {
+  return Promise.race([
+    promise,
+    new Promise((_, reject) => setTimeout(() => reject(new Error(label)), ms))
+  ]);
+}
+
+function dataUrlToBlob(dataUrl) {
+  const parts = String(dataUrl || "").split(",");
+  if (parts.length < 2) return null;
+  const mime = (parts[0].match(/:(.*?);/) || [])[1] || "image/jpeg";
+  const bin = atob(parts[1]);
+  const len = bin.length;
+  const arr = new Uint8Array(len);
+  for (let i = 0; i < len; i++) arr[i] = bin.charCodeAt(i);
+  return new Blob([arr], { type: mime });
+}
 
 function normalizeArabicSearch(text) {
   return String(text || "")
@@ -544,12 +566,12 @@ async function uploadSingleAdImage(dataUrl, adIdHint = "ad", index = 0) {
   if (!dataUrl.startsWith("data:image/")) return { url: dataUrl, uploadedToStorage: true };
   if (!storage) return { url: dataUrl, uploadedToStorage: false };
   try {
-    const res = await fetch(dataUrl);
-    const blob = await res.blob();
+    const blob = dataUrlToBlob(dataUrl);
+    if (!blob) return { url: dataUrl, uploadedToStorage: false };
     const path = `ads/${Date.now()}_${adIdHint}_${index}.jpg`;
     const ref = storage.ref().child(path);
-    await ref.put(blob, { contentType: "image/jpeg" });
-    const url = await ref.getDownloadURL();
+    await withTimeout(ref.put(blob, { contentType: blob.type || "image/jpeg" }), UPLOAD_TIMEOUT_MS, "upload_timeout");
+    const url = await withTimeout(ref.getDownloadURL(), URL_TIMEOUT_MS, "url_timeout");
     return { url, uploadedToStorage: true };
   } catch (err) {
     console.error("Storage upload fallback:", err);
@@ -559,16 +581,19 @@ async function uploadSingleAdImage(dataUrl, adIdHint = "ad", index = 0) {
 
 async function uploadAdImages(imgs, adIdHint = "ad") {
   const list = (imgs || []).slice(0, MAX_PHOTOS);
-  const uploaded = [];
+  if (!list.length) return { urls: [], fallbackCount: 0 };
+  const results = await Promise.all(
+    list.map((img, i) => uploadSingleAdImage(img, adIdHint, i))
+  );
+  const urls = [];
   let fallbackCount = 0;
-  for (let i = 0; i < list.length; i++) {
-    const res = await uploadSingleAdImage(list[i], adIdHint, i);
+  for (const res of results) {
     if (res.url) {
-      uploaded.push(res.url);
+      urls.push(res.url);
       if (!res.uploadedToStorage) fallbackCount++;
     }
   }
-  return { urls: uploaded, fallbackCount };
+  return { urls, fallbackCount };
 }
 
 async function trackContactClick(ad, contactType = "whatsapp", source = "card") {
@@ -692,7 +717,7 @@ function updateAdminAuthUI() {
     if (badge) badge.textContent = "";
     if (authBtn) authBtn.textContent = "🔐 دخول الإدارة";
   }
-  render();
+  scheduleRender();
 }
 
 function requireAdminAuth(actionLabel, onSuccess) {
@@ -1018,38 +1043,50 @@ async function saveEditedAd() {
   isSavingEdit = true;
   btn.disabled = true;
   if (cancelBtn) cancelBtn.disabled = true;
-  btn.textContent = "جارٍ الحفظ...";
+  btn.textContent = "جارٍ رفع الصور...";
   refreshEditPreviewGrid();
 
-  const uploadRes = await uploadAdImages(editingImgs, target.id || "edit");
-  const finalImgs = uploadRes.urls;
-  const updatedFields = {
-    title, price, city, phone, type, status, qty, condition, desc,
-    img: finalImgs[0] || "",
-    imgs: finalImgs,
-    createdAtMs: target.createdAtMs || Date.now()
-  };
+  try {
+    const uploadRes = await uploadAdImages(editingImgs, target.id || "edit");
+    const finalImgs = uploadRes.urls;
+    const updatedFields = {
+      title, price, city, phone, type, status, qty, condition, desc,
+      img: finalImgs[0] || "",
+      imgs: finalImgs,
+      createdAtMs: target.createdAtMs || Date.now()
+    };
 
-  const finishEdit = (msg) => {
+    const finishEdit = (msg) => {
+      ads[idx] = norm({ ...target, ...updatedFields });
+      saveLocal();
+      isSavingEdit = false;
+      btn.disabled = false;
+      if (cancelBtn) cancelBtn.disabled = false;
+      btn.textContent = "حفظ التعديلات ✅";
+      closeEditModal();
+      render();
+      showToast(msg);
+    };
+
+    if (!db || !target.id) {
+      finishEdit(uploadRes.fallbackCount ? "تم التحديث (بعض الصور محفوظة محلياً)" : "تم تحديث الإعلان ✅");
+      return;
+    }
+
+    btn.textContent = "جارٍ حفظ التعديلات...";
+    await withTimeout(
+      db.collection("ads").doc(target.id).set(updatedFields, { merge: true }),
+      SAVE_TIMEOUT_MS,
+      "save_timeout"
+    );
+    finishEdit(uploadRes.fallbackCount ? "تم الحفظ (تحقق من قواعد Storage لرفع الصور)" : "تم حفظ التعديلات بنجاح ✅");
+  } catch (e) {
     isSavingEdit = false;
     btn.disabled = false;
     if (cancelBtn) cancelBtn.disabled = false;
     btn.textContent = "حفظ التعديلات ✅";
-    ads[idx] = norm({ ...target, ...updatedFields });
-    saveLocal();
-    closeEditModal();
-    render();
-    showToast(msg);
-  };
-
-  if (!db || !target.id) {
-    finishEdit(uploadRes.fallbackCount ? "تم التحديث (بعض الصور محفوظة محلياً)" : "تم تحديث الإعلان ✅");
-    return;
+    showToast("تعذر حفظ التعديلات في السحابة، جرّب مرة أخرى");
   }
-
-  db.collection("ads").doc(target.id).set(updatedFields, { merge: true })
-    .then(() => finishEdit(uploadRes.fallbackCount ? "تم الحفظ (تحقق من قواعد Storage لرفع الصور)" : "تم حفظ التعديلات بنجاح ✅"))
-    .catch(() => finishEdit("تم التحديث محلياً، تعذر الحفظ في السحابة"));
 }
 
 function executeDeleteAd() {
@@ -1072,7 +1109,6 @@ function executeDeleteAd() {
 
 function render() {
   const box = document.getElementById("ads");
-  box.innerHTML = "";
   const sorted = sortAdsDesc(ads);
   setAdsCountDisplay(sorted.length);
 
@@ -1087,6 +1123,8 @@ function render() {
   const no = document.getElementById("noAds");
   no.style.display = list.length ? "none" : "block";
   no.innerText = list.length ? "" : (q ? `مافي نتائج مطابقة لـ «${searchQuery.trim()}»` : (curFilter === "الكل" ? "لسه مافي إعلانات، كن أول واحد يعرض 👆" : `مافي إعلانات في قسم ${curFilter} لسه`));
+
+  const frag = document.createDocumentFragment();
 
   list.forEach(a => {
     const d = document.createElement("div");
@@ -1181,8 +1219,15 @@ function render() {
     if (countBadge) d.appendChild(countBadge);
     d.appendChild(img);
     d.appendChild(inn);
-    box.appendChild(d);
+    frag.appendChild(d);
   });
+
+  box.replaceChildren(frag);
+}
+
+function scheduleRender() {
+  clearTimeout(renderTimer);
+  renderTimer = setTimeout(render, 80);
 }
 
 function resetSellForm() {
@@ -1219,7 +1264,7 @@ async function publishAd() {
   if (Number(price) <= 0) { showToast("اكتب سعر صحيح"); return; }
 
   btn.disabled = true;
-  btn.textContent = "جارٍ النشر...";
+  btn.textContent = currentImgs.length ? "جارٍ رفع الصور..." : "جارٍ النشر...";
 
   const nowMs = Date.now();
   const uploadRes = await uploadAdImages(currentImgs, "new");
@@ -1253,18 +1298,18 @@ async function publishAd() {
     return;
   }
 
-  db.collection("ads").add(adData)
-    .then(docRef => {
-      const localCopy = norm({ ...adData, id: docRef.id, createdAtMs: nowMs });
-      if (!ads.some(x => x.id === docRef.id)) ads.push(localCopy);
-      saveLocal();
-      finishUI(uploadRes.fallbackCount ? "تم النشر (بعض الصور لم تُرفع لـ Storage)" : "تم نشر إعلانك بنجاح ✅", "firestore");
-    })
-    .catch(() => {
-      ads.push(norm({ ...adData, id: "local_" + nowMs }));
-      saveLocal();
-      finishUI("تم الحفظ محلياً، تعذر الرفع للسحابة", "local_fallback");
-    });
+  btn.textContent = "جارٍ حفظ الإعلان...";
+  try {
+    const docRef = await withTimeout(db.collection("ads").add(adData), SAVE_TIMEOUT_MS, "add_timeout");
+    const localCopy = norm({ ...adData, id: docRef.id, createdAtMs: nowMs });
+    if (!ads.some(x => x.id === docRef.id)) ads.push(localCopy);
+    saveLocal();
+    finishUI(uploadRes.fallbackCount ? "تم النشر (بعض الصور لم تُرفع لـ Storage)" : "تم نشر إعلانك بنجاح ✅", "firestore");
+  } catch (e) {
+    ads.push(norm({ ...adData, id: "local_" + nowMs }));
+    saveLocal();
+    finishUI("تم الحفظ محلياً، تعذر الرفع للسحابة", "local_fallback");
+  }
 }
 
 function trackAndListenVisits() {
@@ -1401,12 +1446,12 @@ if (db) {
       adsSyncedOnce = true;
       ads = sortAdsDesc(fromDb);
       saveLocal();
-      render();
+      scheduleRender();
     } else {
       adsSyncedOnce = true;
-      render();
+      scheduleRender();
     }
-  }, () => render());
+  }, () => scheduleRender());
 }
 </script>
 </body>
