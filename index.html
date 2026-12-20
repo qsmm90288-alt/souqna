@@ -101,6 +101,7 @@ input,select,textarea{width:100%;padding:13px;border:1px solid #ddd;border-radiu
 .log-stat{background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:10px}
 .log-stat small{display:block;color:#64748b;font-size:11.5px;font-weight:700}
 .log-stat b{display:block;color:#15803d;font-size:16px;margin-top:3px}
+.logs-note{font-size:11.5px;color:#64748b;margin-bottom:10px;text-align:right}
 .log-item{border:1px solid #e5e7eb;border-radius:12px;padding:11px;margin-bottom:10px;text-align:right;background:#fff}
 .log-item b{display:block;font-size:14px;color:#111}
 .log-meta{font-size:12px;color:#555;margin-top:4px;line-height:1.5;white-space:pre-line}
@@ -298,6 +299,7 @@ footer{padding:12px 16px 6px}
         <div class="log-stat"><small>إجمالي النقرات</small><b id="totalLogsCount">0</b></div>
         <div class="log-stat"><small>عمولة صفقات (1%)</small><b id="expectedCommissionTotal">0 جنيه</b></div>
       </div>
+      <div class="logs-note" id="logsNote"></div>
       <div id="logsList"><p style="color:#666;font-size:13px">جارٍ تحميل السجلات...</p></div>
       <button type="button" class="btn black" id="closeLogsBtn">إغلاق</button>
     </div>
@@ -426,6 +428,9 @@ let currentModalAd = null;
 let modalPhotos = [];
 let modalPhotoIndex = 0;
 let adminLogsCache = [];
+let totalClicksStats = null;
+let logsUnsubscribe = null;
+let clicksStatsUnsubscribe = null;
 let renderTimer = null;
 
 function withTimeout(promise, ms, label = "timeout") {
@@ -661,6 +666,12 @@ async function trackContactClick(ad, contactType = "whatsapp", source = "card") 
       clickedAt: firebase.firestore?.FieldValue ? firebase.firestore.FieldValue.serverTimestamp() : new Date(nowMs).toISOString(),
       status: "pending"
     });
+    if (firebase.firestore?.FieldValue) {
+      await db.collection("stats").doc("clicks").set(
+        { count: firebase.firestore.FieldValue.increment(1), updatedAtMs: nowMs },
+        { merge: true }
+      ).catch(() => {});
+    }
     if (adId && adId !== "admin" && adId !== "delivery" && adId !== "admin_box" && firebase.firestore?.FieldValue) {
       await db.collection("ads").doc(adId).set(
         { clicksCount: firebase.firestore.FieldValue.increment(1), lastContactAtMs: nowMs },
@@ -839,7 +850,13 @@ function closeConfirmDelete() {
   document.getElementById("confirmModal").style.display = "none";
 }
 
+function stopLogsListeners() {
+  if (typeof logsUnsubscribe === "function") { logsUnsubscribe(); logsUnsubscribe = null; }
+  if (typeof clicksStatsUnsubscribe === "function") { clicksStatsUnsubscribe(); clicksStatsUnsubscribe = null; }
+}
+
 function closeLogsModal() {
+  stopLogsListeners();
   document.getElementById("logsModal").style.display = "none";
 }
 
@@ -847,7 +864,16 @@ function renderAdminLogs() {
   const listEl = document.getElementById("logsList");
   const countEl = document.getElementById("totalLogsCount");
   const commEl = document.getElementById("expectedCommissionTotal");
-  countEl.textContent = adminLogsCache.length.toLocaleString("en-US");
+  const noteEl = document.getElementById("logsNote");
+
+  const effectiveTotal = typeof totalClicksStats === "number" ? totalClicksStats : adminLogsCache.length;
+  countEl.textContent = effectiveTotal.toLocaleString("en-US");
+  if (noteEl) {
+    noteEl.textContent =
+      typeof totalClicksStats === "number" && totalClicksStats > adminLogsCache.length
+        ? `يعرض أحدث ${adminLogsCache.length} سجل من أصل ${totalClicksStats.toLocaleString("en-US")} نقرة`
+        : "";
+  }
 
   let soldCommissionSum = 0;
   adminLogsCache.forEach(item => {
@@ -919,20 +945,33 @@ function renderAdminLogs() {
 
 function openAdminLogsModal() {
   if (!adminUser) { requireAdminAuth("متابعة العمولات", openAdminLogsModal); return; }
+  stopLogsListeners();
+  totalClicksStats = null;
   document.getElementById("logsModal").style.display = "flex";
   const listEl = document.getElementById("logsList");
   listEl.innerHTML = '<p style="color:#666;font-size:13px">جارٍ تحميل السجلات...</p>';
   if (!db) { adminLogsCache = []; renderAdminLogs(); return; }
 
-  db.collection("contact_logs").orderBy("clickedAtMs", "desc").limit(50).get()
-    .then(snap => {
+  clicksStatsUnsubscribe = db.collection("stats").doc("clicks").onSnapshot(
+    doc => {
+      totalClicksStats = (doc.exists && typeof doc.data()?.count === "number")
+        ? Math.floor(doc.data().count)
+        : null;
+      renderAdminLogs();
+    },
+    () => {}
+  );
+
+  logsUnsubscribe = db.collection("contact_logs").orderBy("clickedAtMs", "desc").limit(50).onSnapshot(
+    snap => {
       adminLogsCache = [];
       snap.forEach(doc => adminLogsCache.push({ id: doc.id, ...doc.data() }));
       renderAdminLogs();
-    })
-    .catch(() => {
+    },
+    () => {
       listEl.innerHTML = '<p style="color:#dc2626;font-size:13px">تعذر جلب السجلات (تحقق من صلاحيات الأدمن في قواعد Firestore).</p>';
-    });
+    }
+  );
 }
 
 function goToSell() {
@@ -1427,6 +1466,7 @@ document.getElementById("authPassword")?.addEventListener("keydown", e => { if (
   el?.addEventListener("click", e => {
     if (e.target === e.currentTarget) {
       if (id === "editModal") closeEditModal();
+      else if (id === "logsModal") closeLogsModal();
       else el.style.display = "none";
     }
   });
@@ -1477,6 +1517,7 @@ if (auth) {
   auth.onAuthStateChanged(async (user) => {
     if (!user) {
       adminUser = null;
+      stopLogsListeners();
       updateAdminAuthUI();
       trackAndListenVisits(false);
       return;
@@ -1484,6 +1525,7 @@ if (auth) {
     const ok = await verifyIsAdmin(user);
     if (!ok) {
       adminUser = null;
+      stopLogsListeners();
       updateAdminAuthUI();
       await auth.signOut().catch(() => {});
       showToast("هذا الحساب لا يملك صلاحية أدمن مفعّلة");
