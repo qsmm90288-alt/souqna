@@ -172,7 +172,7 @@ footer{padding:12px 16px 6px}
 <form id="sellForm">
 <h3>بيع إعلانك - مجاناً</h3>
 <input id="fTitle" placeholder="مثال: ضان بلدي - 4 راس">
-<input id="fPrice" type="number" min="1" placeholder="السعر بالجنيه - مثال: 520000">
+<input id="fPrice" type="number" min="1" step="1" inputmode="numeric" placeholder="السعر بالجنيه - مثال: 520000">
 <div class="price-hint" id="fPriceHint"></div>
 <input id="fCity" placeholder="المدينة - مثال: الكاملين، الخرطوم، مدني...">
 <input id="fPhone" type="tel" dir="rtl" placeholder="رقم واتسابك - مثال: 09123456789">
@@ -269,7 +269,7 @@ footer{padding:12px 16px 6px}
     <div class="p">
       <h3>✏️ تعديل الإعلان</h3>
       <input id="eTitle" placeholder="عنوان العرض">
-      <input id="ePrice" type="number" min="1" placeholder="السعر بالجنيه">
+      <input id="ePrice" type="number" min="1" step="1" inputmode="numeric" placeholder="السعر بالجنيه">
       <input id="eCity" placeholder="المدينة">
       <input id="ePhone" type="tel" dir="rtl" placeholder="رقم الواتساب">
       <input id="eType" placeholder="النوع">
@@ -307,9 +307,53 @@ footer{padding:12px 16px 6px}
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script>
+/*
+  === قواعد Firestore المقترحة (انسخها في Firebase Console > Firestore > Rules) ===
+  rules_version = '2';
+  service cloud.firestore {
+    match /databases/{database}/documents {
+      function isAdmin() {
+        return request.auth != null
+          && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+          && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.active == true;
+      }
+      match /admins/{uid} {
+        allow read: if request.auth != null && request.auth.uid == uid;
+        allow write: if false;
+      }
+      match /ads/{adId} {
+        allow read: if true;
+        allow create: if true;
+        allow update, delete: if isAdmin();
+      }
+      match /contact_logs/{logId} {
+        allow create: if true;
+        allow read, update, delete: if isAdmin();
+      }
+      match /stats/{docId} {
+        allow read, write: if true;
+      }
+    }
+  }
+
+  === قواعد Storage المقترحة (انسخها في Firebase Console > Storage > Rules) ===
+  rules_version = '2';
+  service firebase.storage {
+    match /b/{bucket}/o {
+      match /ads/{fileName} {
+        allow read: if true;
+        allow write: if request.resource != null
+          && request.resource.size < 8 * 1024 * 1024
+          && request.resource.contentType.matches('image/.*');
+      }
+    }
+  }
+*/
+
 const COMMISSION_RATE = 0.01;
 const SITE_URL = "https://qsmm90288-alt.github.io/souqna/";
 const MAX_PHOTOS = 4;
+const MAX_FILE_BYTES = 8 * 1024 * 1024;
 const UPLOAD_TIMEOUT_MS = 20000;
 const URL_TIMEOUT_MS = 10000;
 const SAVE_TIMEOUT_MS = 15000;
@@ -328,6 +372,7 @@ let auth = null;
 let db = null;
 let storage = null;
 let adminUser = null;
+let visitsListenerStarted = false;
 
 try {
   if (typeof firebase !== "undefined") {
@@ -377,7 +422,6 @@ let editingImgs = [];
 let isSavingEdit = false;
 let pendingAuthAction = null;
 let pendingDeleteId = "";
-let adsSyncedOnce = false;
 let currentModalAd = null;
 let modalPhotos = [];
 let modalPhotoIndex = 0;
@@ -413,21 +457,23 @@ function normalizeArabicSearch(text) {
     .replace(/ود\s+/g, "");
 }
 
+function cleanIntPrice(val) {
+  const digits = String(val || "").replace(/[^0-9]/g, "");
+  return digits ? Number(digits) : 0;
+}
+
 function formatPrice(priceStr) {
-  const digits = String(priceStr || "").replace(/[^0-9]/g, "");
-  if (!digits) return String(priceStr || "").trim();
-  return Number(digits).toLocaleString("en-US");
+  const num = cleanIntPrice(priceStr);
+  if (!num) return String(priceStr || "").trim();
+  return num.toLocaleString("en-US");
 }
 
 function updatePriceHint() {
   const val = document.getElementById("fPrice")?.value || "";
   const hint = document.getElementById("fPriceHint");
   if (!hint) return;
-  const num = Number(val);
-  if (!val || !Number.isFinite(num) || num <= 0) {
-    hint.textContent = "";
-    return;
-  }
+  const num = cleanIntPrice(val);
+  if (!num) { hint.textContent = ""; return; }
   const comm = Math.round(num * COMMISSION_RATE);
   hint.textContent = `السعر: ${num.toLocaleString("en-US")} جنيه • عمولة 1% بعد البيع: ${comm.toLocaleString("en-US")} جنيه`;
 }
@@ -454,7 +500,7 @@ function norm(a) {
   return {
     id: String(a.id || ""),
     title: String(a.title || a.name || "عرض بدون عنوان").trim(),
-    price: String(a.price || a.cost || "").trim(),
+    price: String(cleanIntPrice(a.price || a.cost) || "").trim(),
     city: String(a.city || a.location || a.cityName || a.place || "كل السودان").trim(),
     phone: String(a.phone || a.whatsapp || a.tel || "").trim(),
     type: String(a.type || a.category || a.kind || a.section || "أخرى").trim(),
@@ -518,9 +564,8 @@ function normPhone(num) {
 }
 
 function calcCommission(priceStr) {
-  const num = Number(String(priceStr || "").replace(/[^0-9.]/g, ""));
-  if (!Number.isFinite(num) || num <= 0) return 0;
-  return Math.round(num * COMMISSION_RATE);
+  const num = cleanIntPrice(priceStr);
+  return num > 0 ? Math.round(num * COMMISSION_RATE) : 0;
 }
 
 function buildSellerWhatsAppUrl(ad) {
@@ -582,9 +627,7 @@ async function uploadSingleAdImage(dataUrl, adIdHint = "ad", index = 0) {
 async function uploadAdImages(imgs, adIdHint = "ad") {
   const list = (imgs || []).slice(0, MAX_PHOTOS);
   if (!list.length) return { urls: [], fallbackCount: 0 };
-  const results = await Promise.all(
-    list.map((img, i) => uploadSingleAdImage(img, adIdHint, i))
-  );
+  const results = await Promise.all(list.map((img, i) => uploadSingleAdImage(img, adIdHint, i)));
   const urls = [];
   let fallbackCount = 0;
   for (const res of results) {
@@ -601,14 +644,12 @@ async function trackContactClick(ad, contactType = "whatsapp", source = "card") 
   const adId = ad && ad.id ? String(ad.id) : "";
   const adTitle = ad && ad.title ? String(ad.title) : "تواصل عام";
   const sellerPhone = ad && ad.phone ? String(ad.phone) : "249914212487";
-  const price = ad && ad.price ? String(ad.price) : "";
+  const price = ad && ad.price ? String(cleanIntPrice(ad.price) || "") : "";
   const city = ad && ad.city ? String(ad.city) : "";
   const category = ad && ad.type ? String(ad.type) : (contactType === "admin_contact" ? "إدارة" : "غير محدد");
 
   sendAnalyticsEvent(contactType === "whatsapp" ? "whatsapp_click" : "admin_contact_click", {
-    listing_id: adId || adTitle,
-    category,
-    source
+    listing_id: adId || adTitle, category, source
   });
 
   if (!db) return;
@@ -620,7 +661,7 @@ async function trackContactClick(ad, contactType = "whatsapp", source = "card") 
       clickedAt: firebase.firestore?.FieldValue ? firebase.firestore.FieldValue.serverTimestamp() : new Date(nowMs).toISOString(),
       status: "pending"
     });
-    if (adId && firebase.firestore?.FieldValue) {
+    if (adId && adId !== "admin" && adId !== "delivery" && adId !== "admin_box" && firebase.firestore?.FieldValue) {
       await db.collection("ads").doc(adId).set(
         { clicksCount: firebase.firestore.FieldValue.increment(1), lastContactAtMs: nowMs },
         { merge: true }
@@ -637,6 +678,8 @@ function compressImage(file, maxW, quality, callback) {
     /\.(jpe?g|png|webp|gif|heic|heif)$/i.test(file.name || "")
   );
   if (!isImage) { showToast("يرجى اختيار ملف صورة صالح"); callback(null); return; }
+  if (file.size > MAX_FILE_BYTES) { showToast("حجم الصورة كبير جداً (الحد الأقصى 8 ميجا)"); callback(null); return; }
+
   const r = new FileReader();
   r.onerror = () => { showToast("تعذر قراءة الصورة"); callback(null); };
   r.onload = () => {
@@ -656,8 +699,10 @@ function compressImage(file, maxW, quality, callback) {
         return c.toDataURL("image/jpeg", q);
       }
       let dataUrl = encode(), tries = 0;
-      while (dataUrl.length > 820000 && tries < 6) { tries++; q = Math.max(0.32, q - 0.1); w = Math.round(w * 0.78); dataUrl = encode(); }
-      if (dataUrl.length > 950000) { showToast("الصورة كبيرة جداً، جرّب صورة أصغر"); callback(null); return; }
+      while (dataUrl.length > 820000 && tries < 6) {
+        tries++; q = Math.max(0.32, q - 0.1); w = Math.round(w * 0.78); dataUrl = encode();
+      }
+      if (dataUrl.length > 950000) { showToast("الصورة كبيرة جداً بعد الضغط، جرّب صورة أصغر"); callback(null); return; }
       callback(dataUrl);
     };
     im.src = r.result;
@@ -769,7 +814,7 @@ function submitAdminAuth() {
       btn.disabled = false;
       btn.textContent = "تسجيل الدخول";
       errEl.innerText = err?.code === "auth/user-not-found" || err?.code === "auth/invalid-credential"
-        ? "الحساب غير موجود أو البيانات غير صحيحة (فعّل Email/Password في Authentication)"
+        ? "الحساب غير موجود أو البيانات غير صحيحة"
         : (err?.message || "فشل تسجيل الدخول");
     });
 }
@@ -783,6 +828,7 @@ function handleAdminAuthButton() {
 }
 
 function openConfirmDelete(ad) {
+  if (!adminUser) { requireAdminAuth("حذف إعلان", () => openConfirmDelete(ad)); return; }
   pendingDeleteId = ad.id;
   document.getElementById("confirmText").textContent = `هل أنت متأكد من حذف الإعلان «${ad.title}»؟`;
   document.getElementById("confirmModal").style.display = "flex";
@@ -848,12 +894,19 @@ function renderAdminLogs() {
     });
 
     sel.addEventListener("change", () => {
-      item.status = sel.value;
-      renderAdminLogs();
+      const prevStatus = item.status || "pending";
+      const nextStatus = sel.value;
       if (db && item.id) {
-        db.collection("contact_logs").doc(item.id).update({ status: sel.value })
-          .then(() => showToast("تم تحديث حالة الصفقة"))
-          .catch(() => showToast("تعذر تحديث الحالة (تحقق من قواعد Firestore)"));
+        db.collection("contact_logs").doc(item.id).update({ status: nextStatus })
+          .then(() => {
+            item.status = nextStatus;
+            renderAdminLogs();
+            showToast("تم تحديث حالة الصفقة");
+          })
+          .catch(() => {
+            sel.value = prevStatus;
+            showToast("تعذر تحديث الحالة (تحقق من صلاحيات الأدمن في قواعد Firestore)");
+          });
       }
     });
 
@@ -865,6 +918,7 @@ function renderAdminLogs() {
 }
 
 function openAdminLogsModal() {
+  if (!adminUser) { requireAdminAuth("متابعة العمولات", openAdminLogsModal); return; }
   document.getElementById("logsModal").style.display = "flex";
   const listEl = document.getElementById("logsList");
   listEl.innerHTML = '<p style="color:#666;font-size:13px">جارٍ تحميل السجلات...</p>';
@@ -1001,6 +1055,7 @@ function fallbackCopy(text, done) {
 
 function openEditAd(ad) {
   if (!ad) return;
+  if (!adminUser) { requireAdminAuth("تعديل إعلان", () => openEditAd(ad)); return; }
   isSavingEdit = false;
   editingId = ad.id;
   editingImgs = (ad.imgs && ad.imgs.length) ? ad.imgs.slice(0, MAX_PHOTOS) : (ad.img ? [ad.img] : []);
@@ -1019,13 +1074,14 @@ function openEditAd(ad) {
 }
 
 async function saveEditedAd() {
-  if (isSavingEdit) return;
+  if (isSavingEdit || !adminUser) return;
   const idx = ads.findIndex(x => x.id === editingId);
   if (idx < 0) return;
   const target = ads[idx];
 
   const title = document.getElementById("eTitle").value.trim();
-  const price = document.getElementById("ePrice").value.trim();
+  const priceNum = cleanIntPrice(document.getElementById("ePrice").value);
+  const price = priceNum ? String(priceNum) : "";
   const city = document.getElementById("eCity").value.trim() || "كل السودان";
   const phone = document.getElementById("ePhone").value.trim();
   const type = document.getElementById("eType").value.trim() || "أخرى";
@@ -1034,9 +1090,8 @@ async function saveEditedAd() {
   const condition = document.getElementById("eCondition").value.trim();
   const desc = document.getElementById("eDesc").value.trim();
 
-  if (!title || !price || !phone) { showToast("اكتب العنوان والسعر ورقم الواتساب"); return; }
+  if (!title || !priceNum || !phone) { showToast("اكتب العنوان والسعر الصحيح ورقم الواتساب"); return; }
   if (String(phone).replace(/\D/g, "").length < 9) { showToast("رقم الواتساب ناقص"); return; }
-  if (Number(price) <= 0) { showToast("اكتب سعر صحيح"); return; }
 
   const btn = document.getElementById("saveEditBtn");
   const cancelBtn = document.getElementById("cancelEditBtn");
@@ -1085,14 +1140,14 @@ async function saveEditedAd() {
     btn.disabled = false;
     if (cancelBtn) cancelBtn.disabled = false;
     btn.textContent = "حفظ التعديلات ✅";
-    showToast("تعذر حفظ التعديلات في السحابة، جرّب مرة أخرى");
+    showToast("تعذر حفظ التعديلات في السحابة، تحقق من صلاحيات الأدمن أو الاتصال");
   }
 }
 
 function executeDeleteAd() {
   const id = pendingDeleteId;
   closeConfirmDelete();
-  if (!id) return;
+  if (!id || !adminUser) return;
 
   const removeLocally = (msg) => {
     ads = ads.filter(x => x.id !== id);
@@ -1101,7 +1156,7 @@ function executeDeleteAd() {
     showToast(msg);
   };
 
-  if (!db) { removeLocally("تم حذف الإعلان ✅"); return; }
+  if (!db) { removeLocally("تم حذف الإعلان محلياً ✅"); return; }
   db.collection("ads").doc(id).delete()
     .then(() => removeLocally("تم حذف الإعلان نهائياً ✅"))
     .catch(() => showToast("تعذر الحذف (تحقق من صلاحيات الأدمن في قواعد Firestore)"));
@@ -1250,7 +1305,8 @@ async function publishAd() {
   if (btn.disabled) return;
 
   const title = document.getElementById("fTitle").value.trim();
-  const price = document.getElementById("fPrice").value.trim();
+  const priceNum = cleanIntPrice(document.getElementById("fPrice").value);
+  const price = priceNum ? String(priceNum) : "";
   const city = document.getElementById("fCity").value.trim();
   const phone = document.getElementById("fPhone").value.trim();
   const type = document.getElementById("fType").value.trim() || "أخرى";
@@ -1259,9 +1315,8 @@ async function publishAd() {
   const condition = document.getElementById("fCondition").value.trim();
   const desc = document.getElementById("fDesc").value.trim();
 
-  if (!title || !price || !phone) { showToast("اكتب العنوان والسعر ورقم الواتساب"); return; }
+  if (!title || !priceNum || !phone) { showToast("اكتب العنوان والسعر الصحيح ورقم الواتساب"); return; }
   if (String(phone).replace(/\D/g, "").length < 9) { showToast("رقم الواتساب ناقص"); return; }
-  if (Number(price) <= 0) { showToast("اكتب سعر صحيح"); return; }
 
   btn.disabled = true;
   btn.textContent = currentImgs.length ? "جارٍ رفع الصور..." : "جارٍ النشر...";
@@ -1292,7 +1347,7 @@ async function publishAd() {
   };
 
   if (!db) {
-    ads.push(norm({ ...adData, id: "local_" + nowMs }));
+    ads.unshift(norm({ ...adData, id: "local_" + nowMs }));
     saveLocal();
     finishUI("تم حفظ إعلانك محلياً ✅", "local_only");
     return;
@@ -1302,36 +1357,37 @@ async function publishAd() {
   try {
     const docRef = await withTimeout(db.collection("ads").add(adData), SAVE_TIMEOUT_MS, "add_timeout");
     const localCopy = norm({ ...adData, id: docRef.id, createdAtMs: nowMs });
-    if (!ads.some(x => x.id === docRef.id)) ads.push(localCopy);
+    if (!ads.some(x => x.id === docRef.id)) ads.unshift(localCopy);
     saveLocal();
     finishUI(uploadRes.fallbackCount ? "تم النشر (بعض الصور لم تُرفع لـ Storage)" : "تم نشر إعلانك بنجاح ✅", "firestore");
   } catch (e) {
-    ads.push(norm({ ...adData, id: "local_" + nowMs }));
+    ads.unshift(norm({ ...adData, id: "local_" + nowMs }));
     saveLocal();
     finishUI("تم الحفظ محلياً، تعذر الرفع للسحابة", "local_fallback");
   }
 }
 
-function trackAndListenVisits() {
+function trackAndListenVisits(isAdmin) {
   setVisitsDisplay(visits);
   if (!db) return;
 
   const visitRef = db.collection("stats").doc("visits");
-  const skipCounting = Boolean(adminUser);
-
-  let countedInSession = false;
-  try {
-    countedInSession = sessionStorage.getItem("souqna_visit_counted") === "1";
-    if (!skipCounting && !countedInSession) sessionStorage.setItem("souqna_visit_counted", "1");
-  } catch (e) {}
-
-  if (!skipCounting && !countedInSession && firebase.firestore?.FieldValue) {
-    visitRef.set({ count: firebase.firestore.FieldValue.increment(1), updatedAtMs: Date.now() }, { merge: true }).catch(() => {});
+  if (!visitsListenerStarted) {
+    visitsListenerStarted = true;
+    visitRef.onSnapshot(doc => {
+      if (doc.exists && typeof doc.data().count === "number") setVisitsDisplay(Math.floor(doc.data().count));
+    });
   }
 
-  visitRef.onSnapshot(doc => {
-    if (doc.exists && typeof doc.data().count === "number") setVisitsDisplay(Math.floor(doc.data().count));
-  });
+  if (isAdmin) return;
+  let countedInSession = false;
+  try { countedInSession = sessionStorage.getItem("souqna_visit_counted") === "1"; } catch (e) {}
+
+  if (!countedInSession && firebase.firestore?.FieldValue) {
+    visitRef.set({ count: firebase.firestore.FieldValue.increment(1), updatedAtMs: Date.now() }, { merge: true })
+      .then(() => { try { sessionStorage.setItem("souqna_visit_counted", "1"); } catch (e) {} })
+      .catch(() => {});
+  }
 }
 
 const bind = (id, fn) => document.getElementById(id)?.addEventListener("click", fn);
@@ -1416,13 +1472,13 @@ document.getElementById("editImgInput")?.addEventListener("change", function () 
 
 loadLocal();
 render();
-trackAndListenVisits();
 
 if (auth) {
   auth.onAuthStateChanged(async (user) => {
     if (!user) {
       adminUser = null;
       updateAdminAuthUI();
+      trackAndListenVisits(false);
       return;
     }
     const ok = await verifyIsAdmin(user);
@@ -1431,26 +1487,24 @@ if (auth) {
       updateAdminAuthUI();
       await auth.signOut().catch(() => {});
       showToast("هذا الحساب لا يملك صلاحية أدمن مفعّلة");
+      trackAndListenVisits(false);
       return;
     }
     adminUser = user;
     updateAdminAuthUI();
+    trackAndListenVisits(true);
   });
+} else {
+  trackAndListenVisits(false);
 }
 
 if (db) {
-  db.collection("ads").onSnapshot(snap => {
+  db.collection("ads").orderBy("createdAtMs", "desc").onSnapshot(snap => {
     const fromDb = [];
     snap.forEach(doc => { const d = norm({ id: doc.id, ...doc.data() }); if (d) fromDb.push(d); });
-    if (fromDb.length > 0 || adsSyncedOnce) {
-      adsSyncedOnce = true;
-      ads = sortAdsDesc(fromDb);
-      saveLocal();
-      scheduleRender();
-    } else {
-      adsSyncedOnce = true;
-      scheduleRender();
-    }
+    ads = sortAdsDesc(fromDb);
+    saveLocal();
+    scheduleRender();
   }, () => scheduleRender());
 }
 </script>
