@@ -22,6 +22,10 @@ header p{margin-top:10px;opacity:.95}
 .stat-box{background:#fff;border-radius:14px;padding:12px;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.06);border:1px solid #ece6d8}
 .stat-box small{display:block;color:#666;font-size:12px;font-weight:700}
 .stat-box b{display:block;color:#15803d;font-size:20px;margin-top:4px}
+.pending-bar{display:none;background:#fffbeb;border:1px solid #f59e0b;color:#92400e;margin:12px 14px 0;padding:12px 14px;border-radius:14px;text-align:center;font-size:13px;font-weight:700}
+.pending-bar.show{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.pending-bar button{border:0;background:#d97706;color:#fff;padding:8px 14px;border-radius:10px;font-weight:800;cursor:pointer}
+.pending-bar button:disabled{opacity:.6;cursor:not-allowed}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:14px}
 .card{background:#fff;border-radius:16px;padding:16px;text-align:center;box-shadow:0 2px 10px rgba(0,0,0,.06)}
 .card h3{font-size:17px;margin-bottom:6px}
@@ -70,6 +74,7 @@ form{background:#fff;margin:14px;border-radius:16px;padding:16px;box-shadow:0 2p
 form h3{margin-bottom:12px;text-align:center}
 form.highlight{outline:3px solid #facc15}
 input,select,textarea{width:100%;padding:13px;border:1px solid #ddd;border-radius:12px;margin-bottom:10px;font-size:15px;background:#fff}
+.field-note{margin:-6px 0 10px;font-size:12px;color:#6b7280;font-weight:700}
 .price-hint{margin:-6px 0 10px;font-size:12.5px;color:#15803d;font-weight:700;min-height:18px}
 #imgBtn,#editImgBtn{border:2px dashed #15803d;background:#f0fdf4;padding:16px;border-radius:12px;text-align:center;font-weight:800;cursor:pointer;margin-bottom:8px}
 .preview-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
@@ -136,10 +141,15 @@ footer{padding:12px 16px 6px}
   <div class="stat-box"><small>👥 عدد الزوار</small><b id="visitsCount">0</b></div>
 </div>
 
+<div class="pending-bar" id="pendingBar">
+  <span id="pendingBarText">يوجد إعلان محفوظ محلياً بانتظار الرفع</span>
+  <button type="button" id="retryPendingBtn">🔄 إعادة رفع الآن</button>
+</div>
+
 <div class="grid">
 <div class="card"><h3>💰 عايز تبيع؟</h3><p>انشر إعلانك مجاناً في دقيقة</p><button class="btn yellow" type="button" id="btnSell">+ أضف إعلانك</button></div>
 <div class="card"><h3>🛒 عايز تشتري؟</h3><p>اتواصل مع البائع طوالي</p><button class="btn green" type="button" id="btnBrowse">↓ صفح الإعلانات</button></div>
-<div class="card"><h3>🛡️ ضمان سوقنا</h3><p>عمولة بعد ما تتم البيعة بس</p><a class="btn green2" id="btnAdminTop" href="https://api.whatsapp.com/send?phone=249914212487&text=%D8%B3%D9%84%D8%A7%D9%85%20%D8%B9%D9%84%D9%8A%D9%83%D9%85%D8%8C%20%D8%A7%D8%B3%D8%AA%D9%81%D8%B3%D8%A7%D8%B1%20%D8%B9%D9%86%20%D8%B6%D9%85%D8%A7%D9%86%20%D8%B3%D9%88%D9%82%D9%86%D8%A7" target="_blank" rel="noopener noreferrer">واتس الإدارة</a></div>
+<div class="card"><h3>🛡️ ضمان سوقنا</h3><p>عمولة 1% بعد إتمام البيع فقط</p><a class="btn green2" id="btnAdminTop" href="https://api.whatsapp.com/send?phone=249914212487&text=%D8%B3%D9%84%D8%A7%D9%85%20%D8%B9%D9%84%D9%8A%D9%83%D9%85%D8%8C%20%D8%A7%D8%B3%D8%AA%D9%81%D8%B3%D8%A7%D8%B1%20%D8%B9%D9%86%20%D8%B6%D9%85%D8%A7%D9%86%20%D8%B3%D9%88%D9%82%D9%86%D8%A7" target="_blank" rel="noopener noreferrer">واتس الإدارة</a></div>
 <div class="card"><h3>🚚 توصيل؟</h3><p>نسق مع البائع مباشرة</p><a class="btn black" id="btnDelivery" href="https://api.whatsapp.com/send?phone=249914212487&text=%D8%B3%D9%84%D8%A7%D9%85%20%D8%B9%D9%84%D9%8A%D9%83%D9%85%D8%8C%20%D8%A8%D8%B3%D8%A7%D9%84%20%D8%B9%D9%86%20%D8%A7%D9%84%D8%AA%D9%88%D8%B5%D9%8A%D9%84" target="_blank" rel="noopener noreferrer">اسأل عن التوصيل</a></div>
 </div>
 
@@ -172,11 +182,12 @@ footer{padding:12px 16px 6px}
 
 <form id="sellForm">
 <h3>بيع إعلانك - مجاناً</h3>
-<input id="fTitle" placeholder="مثال: ضان بلدي - 4 راس">
+<input id="fTitle" maxlength="90" placeholder="مثال: ضان بلدي - 4 راس">
 <input id="fPrice" type="number" min="1" step="1" inputmode="numeric" placeholder="السعر بالجنيه - مثال: 520000">
 <div class="price-hint" id="fPriceHint"></div>
-<input id="fCity" placeholder="المدينة - مثال: الكاملين، الخرطوم، مدني...">
-<input id="fPhone" type="tel" dir="rtl" placeholder="رقم واتسابك - مثال: 09123456789">
+<input id="fCity" maxlength="40" placeholder="المدينة - مثال: الكاملين، الخرطوم، مدني...">
+<input id="fPhone" type="tel" dir="rtl" maxlength="16" placeholder="رقم واتسابك - مثال: 09123456789">
+<div class="field-note">الصيغة المقبولة: 09... أو 249... لتشغيل رابط الواتساب مباشرة</div>
 
 <div id="imgBtn">📷 اختار صور من الاستديو (حتى 4 صور)</div>
 <input type="file" id="imgInput" accept="image/*" multiple style="display:none">
@@ -192,7 +203,7 @@ footer{padding:12px 16px 6px}
 <button class="type-chip" type="button" data-type="أدوية بيطرية">💊 أدوية</button>
 <button class="type-chip" type="button" data-type="أخرى">أخرى</button>
 </div>
-<input id="fType" placeholder="اكتب النوع هنا..." style="display:none">
+<input id="fType" maxlength="30" placeholder="اكتب النوع هنا..." style="display:none">
 
 <button type="button" class="extra-toggle" id="toggleExtraBtn">➕ تفاصيل إضافية (الحالة، الكمية، الغرض)</button>
 <div id="extraPanel" class="extra-panel">
@@ -201,11 +212,11 @@ footer{padding:12px 16px 6px}
     <option value="reserved">🟡 محجوز مؤقتاً</option>
     <option value="sold">🔴 تم البيع</option>
   </select>
-  <input id="fQty" placeholder="العدد أو الكمية - مثال: 4 راس أو 20 جوال">
-  <input id="fCondition" placeholder="الحالة/الغرض - مثال: أضاحي، تسمين، إنتاج">
+  <input id="fQty" maxlength="40" placeholder="العدد أو الكمية - مثال: 4 راس أو 20 جوال">
+  <input id="fCondition" maxlength="50" placeholder="الحالة/الغرض - مثال: أضاحي، تسمين، إنتاج">
 </div>
 
-<textarea id="fDesc" rows="3" placeholder="الوصف: العمر، الصحة، الوزن، الكمية..."></textarea>
+<textarea id="fDesc" rows="3" maxlength="600" placeholder="الوصف: العمر، الصحة، الوزن، الكمية..."></textarea>
 
 <button type="button" class="btn green" id="publishBtn">+ أضف إعلان مجاني - بيع هسي</button>
 </form>
@@ -235,7 +246,7 @@ footer{padding:12px 16px 6px}
       <button type="button" class="btn share-btn" id="shareAdBtn">📤 مشاركة الإعلان في واتساب</button>
       <button type="button" class="btn gray" id="copyPhoneBtn">📋 نسخ رقم البائع</button>
       <button type="button" class="btn black" id="closeModalBtn">إغلاق</button>
-      <p class="safety-note">تنبيه: عاين الحلال أو السلعة وتأكد من شروط التوصيل والدفع قبل التحويل. يُفضّل تحديث حالة الإعلان أو حذفه بعد البيع.</p>
+      <p class="safety-note">تنبيه: عاين الحلال أو السلعة وتأكد من شروط التوصيل والدفع قبل التحويل. يُفضّل إبلاغ الإدارة لتحديث الحالة إلى «مباع» بعد البيع.</p>
     </div>
   </div>
 </div>
@@ -269,19 +280,19 @@ footer{padding:12px 16px 6px}
   <div id="editModalBox">
     <div class="p">
       <h3>✏️ تعديل الإعلان</h3>
-      <input id="eTitle" placeholder="عنوان العرض">
+      <input id="eTitle" maxlength="90" placeholder="عنوان العرض">
       <input id="ePrice" type="number" min="1" step="1" inputmode="numeric" placeholder="السعر بالجنيه">
-      <input id="eCity" placeholder="المدينة">
-      <input id="ePhone" type="tel" dir="rtl" placeholder="رقم الواتساب">
-      <input id="eType" placeholder="النوع">
+      <input id="eCity" maxlength="40" placeholder="المدينة">
+      <input id="ePhone" type="tel" dir="rtl" maxlength="16" placeholder="رقم الواتساب">
+      <input id="eType" maxlength="30" placeholder="النوع">
       <select id="eStatus">
         <option value="available">🟢 متاح للبيع</option>
         <option value="reserved">🟡 محجوز مؤقتاً</option>
         <option value="sold">🔴 تم البيع</option>
       </select>
-      <input id="eQty" placeholder="العدد أو الكمية">
-      <input id="eCondition" placeholder="الحالة/الغرض">
-      <textarea id="eDesc" rows="3" placeholder="الوصف"></textarea>
+      <input id="eQty" maxlength="40" placeholder="العدد أو الكمية">
+      <input id="eCondition" maxlength="50" placeholder="الحالة/الغرض">
+      <textarea id="eDesc" rows="3" maxlength="600" placeholder="الوصف"></textarea>
       <div id="editImgBtn">📷 إضافة/تغيير الصور (حتى 4 صور)</div>
       <input type="file" id="editImgInput" accept="image/*" multiple style="display:none">
       <div id="editPreviewGrid" class="preview-grid"></div>
@@ -318,6 +329,7 @@ const MAX_FILE_BYTES = 8 * 1024 * 1024;
 const UPLOAD_TIMEOUT_MS = 20000;
 const URL_TIMEOUT_MS = 10000;
 const SAVE_TIMEOUT_MS = 15000;
+const POST_COOLDOWN_MS = 45000;
 
 const firebaseConfig = {
   apiKey: "AIzaSyAV6X853x5a6OhlYbG0TT3m1PujIRn0sx0",
@@ -470,6 +482,46 @@ function saveLocal() {
   } catch (e) {}
 }
 
+function updatePendingBar() {
+  const bar = document.getElementById("pendingBar");
+  const txt = document.getElementById("pendingBarText");
+  if (!bar || !txt) return;
+  const pendingCount = ads.filter(a => a.isLocalOnly && String(a.id).startsWith("local_")).length;
+  if (pendingCount > 0 && db) {
+    bar.classList.add("show");
+    txt.textContent = `يوجد ${pendingCount} إعلان محفوظ محلياً بانتظار الرفع للسحابة`;
+  } else {
+    bar.classList.remove("show");
+  }
+}
+
+async function retryPendingLocalAds() {
+  if (!db) { showToast("الاتصال بقاعدة البيانات غير متاح حالياً"); return; }
+  const btn = document.getElementById("retryPendingBtn");
+  const pending = ads.filter(a => a.isLocalOnly && String(a.id).startsWith("local_"));
+  if (!pending.length) { updatePendingBar(); return; }
+  if (btn) { btn.disabled = true; btn.textContent = "جارٍ الرفع..."; }
+  let uploaded = 0;
+  for (const item of pending) {
+    try {
+      const payload = {
+        title: item.title, price: item.price, city: item.city, phone: item.phone,
+        type: item.type, status: item.status, qty: item.qty, condition: item.condition,
+        desc: item.desc, img: "", imgs: [], clicksCount: 0,
+        createdAtMs: item.createdAtMs || Date.now(),
+        createdAt: firebase.firestore?.FieldValue ? firebase.firestore.FieldValue.serverTimestamp() : Date.now()
+      };
+      const docRef = await withTimeout(db.collection("ads").add(payload), SAVE_TIMEOUT_MS, "retry_timeout");
+      ads = ads.filter(a => a.id !== item.id);
+      ads.unshift(norm({ ...payload, id: docRef.id, isLocalOnly: false }));
+      uploaded++;
+    } catch (e) { console.error("Retry local ad failed:", e); }
+  }
+  saveLocal(); render();
+  if (btn) { btn.disabled = false; btn.textContent = "🔄 إعادة رفع الآن"; }
+  showToast(uploaded ? `تم رفع ${uploaded} إعلان للسحابة ✅` : "تعذر الرفع، جرّب لاحقاً");
+}
+
 function setVisitsDisplay(val) {
   const n = Number(val);
   if (!Number.isFinite(n) || n < 0) return;
@@ -500,10 +552,10 @@ function calcCommission(priceStr) {
 
 function buildSellerWhatsAppUrl(ad) {
   const wnum = normPhone(ad && ad.phone);
-  const priceText = (ad && ad.price) ? `\n- السعر: ${formatPrice(ad.price)} جنيه` : "";
-  const qtyText = (ad && ad.qty) ? `\n- الكمية: ${ad.qty}` : "";
-  const titleText = (ad && ad.title) ? ad.title : "إعلانكم";
-  const msg = `سلام عليكم، شاهدت إعلانكم في منصة سوقنا:\n- ${titleText}${priceText}${qtyText}\nهل ما زال متاحاً؟`;
+  const parts = [ad?.title || "إعلانكم"];
+  if (ad?.price) parts.push(`${formatPrice(ad.price)} جنيه`);
+  if (ad?.city) parts.push(ad.city);
+  const msg = `سلام عليكم، بخصوص إعلان سوقنا: ${parts.join(" - ")}. متاح؟`;
   return wnum ? `https://api.whatsapp.com/send?phone=${wnum}&text=${encodeURIComponent(msg)}` : `https://api.whatsapp.com/send?phone=${ADMIN_PHONE}`;
 }
 
@@ -634,43 +686,30 @@ function renderPreviewGrid(containerId, list, onRemove, disabled = false) {
   if (!box) return;
   box.innerHTML = "";
   list.forEach((src, idx) => {
-    const item = document.createElement("div");
-    item.className = "preview-item";
-    const img = document.createElement("img");
-    img.src = src;
-    img.alt = `صورة ${idx + 1}`;
-    const rm = document.createElement("button");
-    rm.type = "button";
-    rm.className = "preview-remove";
-    rm.textContent = "×";
-    rm.disabled = Boolean(disabled);
-    rm.setAttribute("aria-label", `حذف الصورة ${idx + 1}`);
+    const item = document.createElement("div"); item.className = "preview-item";
+    const img = document.createElement("img"); img.src = src; img.alt = `صورة ${idx + 1}`;
+    const rm = document.createElement("button"); rm.type = "button"; rm.className = "preview-remove"; rm.textContent = "×";
+    rm.disabled = Boolean(disabled); rm.setAttribute("aria-label", `حذف الصورة ${idx + 1}`);
     rm.addEventListener("click", () => onRemove(idx));
-    item.appendChild(img);
-    item.appendChild(rm);
-    box.appendChild(item);
+    item.appendChild(img); item.appendChild(rm); box.appendChild(item);
   });
 }
 
 function refreshEditPreviewGrid() {
   renderPreviewGrid("editPreviewGrid", editingImgs, idx => {
     if (isSavingEdit) return;
-    editingImgs.splice(idx, 1);
-    refreshEditPreviewGrid();
+    editingImgs.splice(idx, 1); refreshEditPreviewGrid();
   }, isSavingEdit);
 }
 
 async function verifyIsAdmin(user) {
   if (!user || !db) return false;
-  try {
-    const snap = await db.collection("admins").doc(user.uid).get();
-    return snap.exists && snap.data()?.active === true;
-  } catch (e) { return false; }
+  try { const snap = await db.collection("admins").doc(user.uid).get(); return snap.exists && snap.data()?.active === true; }
+  catch (e) { return false; }
 }
 
 function updateAdminAuthUI() {
-  const badge = document.getElementById("adminStatusBadge");
-  const authBtn = document.getElementById("btnAdminAuth");
+  const badge = document.getElementById("adminStatusBadge"), authBtn = document.getElementById("btnAdminAuth");
   if (adminUser) {
     if (badge) badge.textContent = `• متصل: ${adminUser.email || "إدارة"}`;
     if (authBtn) authBtn.textContent = "🚪 خروج الإدارة";
@@ -700,8 +739,7 @@ function closeAuthModal() {
 }
 
 function submitAdminAuth() {
-  const email = document.getElementById("authEmail").value.trim();
-  const pass = document.getElementById("authPassword").value;
+  const email = document.getElementById("authEmail").value.trim(), pass = document.getElementById("authPassword").value;
   const errEl = document.getElementById("authError");
   if (!email || !pass) { errEl.innerText = "أدخل البريد الإلكتروني وكلمة المرور"; return; }
   const btn = document.getElementById("confirmAuthBtn");
@@ -710,12 +748,7 @@ function submitAdminAuth() {
     .then(async (cred) => {
       const ok = await verifyIsAdmin(cred.user);
       btn.disabled = false; btn.textContent = "تسجيل الدخول";
-      if (!ok) {
-        adminUser = null; updateAdminAuthUI();
-        await auth.signOut().catch(() => {});
-        errEl.innerText = "هذا الحساب غير مضاف في مجموعة admins بصلاحية active: true";
-        return;
-      }
+      if (!ok) { adminUser = null; updateAdminAuthUI(); await auth.signOut().catch(() => {}); errEl.innerText = "هذا الحساب غير مضاف في مجموعة admins بصلاحية active: true"; return; }
       adminUser = cred.user; updateAdminAuthUI();
       const fn = pendingAuthAction; closeAuthModal();
       showToast("تم تسجيل دخول الإدارة ✅");
@@ -748,10 +781,8 @@ function stopLogsListeners() {
 function closeLogsModal() { stopLogsListeners(); document.getElementById("logsModal").style.display = "none"; }
 
 function renderAdminLogs() {
-  const listEl = document.getElementById("logsList");
-  const countEl = document.getElementById("totalLogsCount");
-  const commEl = document.getElementById("expectedCommissionTotal");
-  const noteEl = document.getElementById("logsNote");
+  const listEl = document.getElementById("logsList"), countEl = document.getElementById("totalLogsCount");
+  const commEl = document.getElementById("expectedCommissionTotal"), noteEl = document.getElementById("logsNote");
   const effectiveTotal = typeof totalClicksStats === "number" ? totalClicksStats : adminLogsCache.length;
   countEl.textContent = effectiveTotal.toLocaleString("en-US");
   if (noteEl) {
@@ -759,15 +790,12 @@ function renderAdminLogs() {
       ? `يعرض أحدث ${adminLogsCache.length} سجل من أصل ${totalClicksStats.toLocaleString("en-US")} نقرة` : "";
   }
   let soldCommissionSum = 0;
-  adminLogsCache.forEach(item => {
-    if (item && ["sold_pending_commission", "sold_paid"].includes(item.status)) soldCommissionSum += calcCommission(item.price);
-  });
+  adminLogsCache.forEach(item => { if (item && ["sold_pending_commission", "sold_paid"].includes(item.status)) soldCommissionSum += calcCommission(item.price); });
   commEl.textContent = soldCommissionSum.toLocaleString("en-US") + " جنيه";
   if (!adminLogsCache.length) { listEl.innerHTML = '<p style="color:#666;font-size:13px">لا توجد نقرات تواصل مسجلة حتى الآن.</p>'; return; }
   listEl.innerHTML = "";
   adminLogsCache.forEach(item => {
-    const commVal = calcCommission(item.price);
-    const dt = item.clickedAtMs ? new Date(item.clickedAtMs).toLocaleString("ar-SD") : "";
+    const commVal = calcCommission(item.price), dt = item.clickedAtMs ? new Date(item.clickedAtMs).toLocaleString("ar-SD") : "";
     const div = document.createElement("div"); div.className = "log-item";
     const titleB = document.createElement("b"); titleB.textContent = item.adTitle || "إعلان";
     const metaDiv = document.createElement("div"); metaDiv.className = "log-meta";
@@ -782,8 +810,7 @@ function renderAdminLogs() {
       { v: "not_sold", t: "❌ لم تتم البيعة" }
     ].forEach(st => {
       const opt = document.createElement("option"); opt.value = st.v; opt.textContent = st.t;
-      if ((item.status || "pending") === st.v) opt.selected = true;
-      sel.appendChild(opt);
+      if ((item.status || "pending") === st.v) opt.selected = true; sel.appendChild(opt);
     });
     sel.addEventListener("change", () => {
       const prevStatus = item.status || "pending", nextStatus = sel.value;
@@ -793,8 +820,7 @@ function renderAdminLogs() {
           .catch(() => { sel.value = prevStatus; showToast("تعذر تحديث الحالة"); });
       }
     });
-    div.appendChild(titleB); div.appendChild(metaDiv); div.appendChild(sel);
-    listEl.appendChild(div);
+    div.appendChild(titleB); div.appendChild(metaDiv); div.appendChild(sel); listEl.appendChild(div);
   });
 }
 
@@ -977,12 +1003,8 @@ function executeDeleteAd() {
 
 function matchesFilter(adType, filterVal) {
   if (filterVal === "الكل") return true;
-  const aNorm = normalizeArabicSearch(adType);
-  const fNorm = normalizeArabicSearch(filterVal);
-  if (filterVal === "أخرى") {
-    const isKnown = KNOWN_TYPES.some(k => normalizeArabicSearch(k) === aNorm);
-    return !isKnown || aNorm === fNorm;
-  }
+  const aNorm = normalizeArabicSearch(adType), fNorm = normalizeArabicSearch(filterVal);
+  if (filterVal === "أخرى") return !KNOWN_TYPES.some(k => normalizeArabicSearch(k) === aNorm) || aNorm === fNorm;
   return aNorm === fNorm;
 }
 
@@ -990,6 +1012,7 @@ function render() {
   const box = document.getElementById("ads");
   const sorted = sortAdsDesc(ads);
   setAdsCountDisplay(sorted.length);
+  updatePendingBar();
   const q = normalizeArabicSearch(searchQuery.trim());
   const list = sorted.filter(a => {
     if (!matchesFilter(a.type, curFilter)) return false;
@@ -1055,9 +1078,22 @@ function resetSellForm() {
   document.querySelector('.filter-btn[data-filter="الكل"]')?.classList.add("active");
 }
 
+function getCooldownRemainingSec() {
+  try {
+    const last = Number(sessionStorage.getItem("souqna_last_post_ms") || "0");
+    if (!last) return 0;
+    const rem = POST_COOLDOWN_MS - (Date.now() - last);
+    return rem > 0 ? Math.ceil(rem / 1000) : 0;
+  } catch (e) { return 0; }
+}
+
 async function publishAd() {
   const btn = document.getElementById("publishBtn");
   if (btn.disabled) return;
+
+  const remSec = getCooldownRemainingSec();
+  if (remSec > 0) { showToast(`انتظر ${remSec} ثانية قبل نشر إعلان آخر`); return; }
+
   const title = document.getElementById("fTitle").value.trim();
   const priceNum = cleanIntPrice(document.getElementById("fPrice").value);
   const price = priceNum ? String(priceNum) : "";
@@ -1091,6 +1127,7 @@ async function publishAd() {
   };
 
   const finishUI = (msg, mode) => {
+    try { sessionStorage.setItem("souqna_last_post_ms", String(Date.now())); } catch (e) {}
     sendAnalyticsEvent("create_listing", { category: type, storage_mode: mode, photos_count: finalImgs.length });
     btn.disabled = false; btn.textContent = "+ أضف إعلان مجاني - بيع هسي";
     resetSellForm(); render(); showToast(msg);
@@ -1136,6 +1173,7 @@ function trackAndListenVisits(isAdmin) {
 const bind = (id, fn) => document.getElementById(id)?.addEventListener("click", fn);
 bind("btnSell", goToSell);
 bind("btnBrowse", () => document.getElementById("adsTitle").scrollIntoView({ behavior: "smooth" }));
+bind("retryPendingBtn", retryPendingLocalAds);
 bind("btnAdminTop", () => trackContactClick({ id: "admin", title: "استفسار ضمان سوقنا", phone: ADMIN_PHONE }, "admin_contact", "guarantee_box"));
 bind("btnDelivery", () => trackContactClick({ id: "delivery", title: "استفسار توصيل", phone: ADMIN_PHONE }, "admin_contact", "delivery_box"));
 bind("btnAdminBox", () => trackContactClick({ id: "admin_box", title: "تواصل واتساب الإدارة", phone: ADMIN_PHONE }, "admin_contact", "admin_box"));
