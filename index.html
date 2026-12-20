@@ -77,7 +77,7 @@ input,select,textarea{width:100%;padding:13px;border:1px solid #ddd;border-radiu
 .field-note{margin:-6px 0 10px;font-size:12px;color:#6b7280;font-weight:700}
 .price-hint{margin:-6px 0 10px;font-size:12.5px;color:#15803d;font-weight:700;min-height:18px}
 #imgBtn,#editImgBtn{border:2px dashed #15803d;background:#f0fdf4;padding:16px;border-radius:12px;text-align:center;font-weight:800;cursor:pointer;margin-bottom:8px}
-.preview-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
+.preview-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:10px}
 .preview-item{position:relative;border-radius:10px;overflow:hidden;border:1px solid #d1d5db;aspect-ratio:1/1;background:#f3f4f6}
 .preview-item img{width:100%;height:100%;object-fit:cover;display:block}
 .preview-remove{position:absolute;top:4px;left:4px;width:22px;height:22px;border-radius:999px;border:0;background:rgba(220,38,38,.92);color:#fff;font-weight:900;font-size:13px;cursor:pointer;line-height:1}
@@ -189,7 +189,7 @@ footer{padding:12px 16px 6px}
 <input id="fPhone" type="tel" dir="rtl" maxlength="16" placeholder="رقم واتسابك - مثال: 09123456789">
 <div class="field-note">الصيغة المقبولة: 09... أو 249... لتشغيل رابط الواتساب مباشرة</div>
 
-<div id="imgBtn">📷 اختار صور من الاستديو (حتى 4 صور)</div>
+<div id="imgBtn">📷 اختار صور من الاستديو (حتى صورتين)</div>
 <input type="file" id="imgInput" accept="image/*" multiple style="display:none">
 <div id="previewGrid" class="preview-grid"></div>
 
@@ -293,7 +293,7 @@ footer{padding:12px 16px 6px}
       <input id="eQty" maxlength="40" placeholder="العدد أو الكمية">
       <input id="eCondition" maxlength="50" placeholder="الحالة/الغرض">
       <textarea id="eDesc" rows="3" maxlength="600" placeholder="الوصف"></textarea>
-      <div id="editImgBtn">📷 إضافة/تغيير الصور (حتى 4 صور)</div>
+      <div id="editImgBtn">📷 إضافة/تغيير الصور (حتى صورتين)</div>
       <input type="file" id="editImgInput" accept="image/*" multiple style="display:none">
       <div id="editPreviewGrid" class="preview-grid"></div>
       <button type="button" class="btn green" id="saveEditBtn">حفظ التعديلات ✅</button>
@@ -324,12 +324,13 @@ const ADMIN_PHONE = "249914212487";
 const COMMISSION_RATE = 0.01;
 const SITE_URL = "https://qsmm90288-alt.github.io/souqna/";
 const KNOWN_TYPES = ["ضان", "ماعز", "بقر", "إبل", "أعلاف", "أدوية بيطرية"];
-const MAX_PHOTOS = 4;
+const MAX_PHOTOS = 2;
 const MAX_FILE_BYTES = 8 * 1024 * 1024;
 const UPLOAD_TIMEOUT_MS = 20000;
 const URL_TIMEOUT_MS = 10000;
 const SAVE_TIMEOUT_MS = 15000;
 const POST_COOLDOWN_MS = 45000;
+const PENDING_CLICKS_KEY = "souqna_pending_clicks";
 
 const firebaseConfig = {
   apiKey: "AIzaSyAV6X853x5a6OhlYbG0TT3m1PujIRn0sx0",
@@ -363,13 +364,15 @@ function showToast(msg) {
 }
 
 function sendAnalyticsEvent(eventName, params = {}) {
-  if (typeof window.gtag === "function") {
-    const safeParams = { transport_type: "beacon" };
-    Object.keys(params).forEach((k) => {
-      if (params[k] !== undefined && params[k] !== null && params[k] !== "") safeParams[k] = params[k];
-    });
-    window.gtag("event", eventName, safeParams);
-  }
+  try {
+    if (typeof window.gtag === "function") {
+      const safeParams = { transport_type: "beacon" };
+      Object.keys(params).forEach((k) => {
+        if (params[k] !== undefined && params[k] !== null && params[k] !== "") safeParams[k] = params[k];
+      });
+      window.gtag("event", eventName, safeParams);
+    }
+  } catch (e) {}
 }
 
 const PLACEHOLDER_IMG = "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(
@@ -612,7 +615,32 @@ async function uploadAdImages(imgs, adIdHint = "ad") {
   return { urls, failedCount };
 }
 
-async function trackContactClick(ad, contactType = "whatsapp", source = "card") {
+function queuePendingClick(payload) {
+  try {
+    const list = JSON.parse(localStorage.getItem(PENDING_CLICKS_KEY) || "[]");
+    list.push(payload);
+    localStorage.setItem(PENDING_CLICKS_KEY, JSON.stringify(list.slice(-100)));
+  } catch (e) {}
+}
+
+async function flushPendingClicks() {
+  if (!db) return;
+  try {
+    const list = JSON.parse(localStorage.getItem(PENDING_CLICKS_KEY) || "[]");
+    if (!Array.isArray(list) || !list.length) return;
+    const remaining = [];
+    for (const item of list) {
+      try {
+        await db.collection("contact_logs").add(item);
+      } catch (e) {
+        remaining.push(item);
+      }
+    }
+    localStorage.setItem(PENDING_CLICKS_KEY, JSON.stringify(remaining));
+  } catch (e) {}
+}
+
+function trackContactClick(ad, contactType = "whatsapp", source = "card") {
   const nowMs = Date.now();
   const adId = ad && ad.id ? String(ad.id) : "";
   const adTitle = ad && ad.title ? String(ad.title) : "تواصل عام";
@@ -626,24 +654,20 @@ async function trackContactClick(ad, contactType = "whatsapp", source = "card") 
   });
 
   if (!db) return;
-  try {
-    await db.collection("contact_logs").add({
-      adId: adId || "غير محدد", adTitle, sellerPhone, price, city, contactType, source,
-      clickedAtMs: nowMs,
-      clickedAt: firebase.firestore?.FieldValue ? firebase.firestore.FieldValue.serverTimestamp() : new Date(nowMs).toISOString(),
-      status: "pending"
-    });
-    if (firebase.firestore?.FieldValue) {
-      await db.collection("stats").doc("clicks").set(
-        { count: firebase.firestore.FieldValue.increment(1), updatedAtMs: nowMs }, { merge: true }
-      ).catch(() => {});
-      if (adId && !["admin", "delivery", "admin_box"].includes(adId) && !adId.startsWith("local_")) {
-        await db.collection("ads").doc(adId).set(
-          { clicksCount: firebase.firestore.FieldValue.increment(1), lastContactAtMs: nowMs }, { merge: true }
-        ).catch(() => {});
-      }
-    }
-  } catch (err) { console.error("Contact tracking error:", err); }
+
+  const logDoc = {
+    adId: adId || "غير محدد", adTitle, sellerPhone, price, city, contactType, source,
+    clickedAtMs: nowMs,
+    status: "pending"
+  };
+
+  db.collection("contact_logs").add(logDoc).catch(() => queuePendingClick(logDoc));
+
+  if (firebase.firestore?.FieldValue) {
+    db.collection("stats").doc("clicks").set(
+      { count: firebase.firestore.FieldValue.increment(1), updatedAtMs: nowMs }, { merge: true }
+    ).catch(() => {});
+  }
 }
 
 function compressImage(file, maxW, quality, callback) {
@@ -685,7 +709,7 @@ function renderPreviewGrid(containerId, list, onRemove, disabled = false) {
   const box = document.getElementById(containerId);
   if (!box) return;
   box.innerHTML = "";
-  list.forEach((src, idx) => {
+  list.slice(0, MAX_PHOTOS).forEach((src, idx) => {
     const item = document.createElement("div"); item.className = "preview-item";
     const img = document.createElement("img"); img.src = src; img.alt = `صورة ${idx + 1}`;
     const rm = document.createElement("button"); rm.type = "button"; rm.className = "preview-remove"; rm.textContent = "×";
@@ -1028,7 +1052,7 @@ function render() {
     const d = document.createElement("div"); d.className = "ad";
     const st = getStatusMeta(a.status);
     const badge = document.createElement("span"); badge.className = "status-badge " + st.cls; badge.textContent = st.label;
-    const photoCount = (a.imgs && a.imgs.length) ? a.imgs.length : (a.img ? 1 : 0);
+    const photoCount = Math.min(MAX_PHOTOS, (a.imgs && a.imgs.length) ? a.imgs.length : (a.img ? 1 : 0));
     let countBadge = null;
     if (photoCount > 1) { countBadge = document.createElement("span"); countBadge.className = "photo-count-badge"; countBadge.textContent = `📷 ${photoCount}`; }
     const img = document.createElement("img"); img.src = a.img || PLACEHOLDER_IMG; img.alt = a.title; img.loading = "lazy";
@@ -1119,7 +1143,7 @@ async function publishAd() {
     return;
   }
 
-  const finalImgs = uploadRes.urls;
+  const finalImgs = uploadRes.urls.slice(0, MAX_PHOTOS);
   const adData = {
     title, price, city: city || "كل السودان", phone, type, status, qty, condition, desc,
     img: finalImgs[0] || "", imgs: finalImgs, clicksCount: 0, createdAtMs: nowMs,
@@ -1159,7 +1183,7 @@ function trackAndListenVisits(isAdmin) {
   const visitRef = db.collection("stats").doc("visits");
   if (!visitsListenerStarted) {
     visitsListenerStarted = true;
-    visitRef.onSnapshot(doc => { if (doc.exists && typeof doc.data().count === "number") setVisitsDisplay(Math.floor(doc.data().count)); });
+    visitRef.onSnapshot(doc => { if (doc.exists && typeof doc.data().count === "number") setVisitsDisplay(Math.floor(doc.data().count)); }, () => {});
   }
   if (isAdmin) return;
   let countedInSession = false;
@@ -1203,6 +1227,12 @@ document.getElementById("mWA")?.addEventListener("click", () => { if (currentMod
 document.getElementById("mCall")?.addEventListener("click", () => { if (currentModalAd) trackContactClick(currentModalAd, "call", "modal"); });
 document.getElementById("authPassword")?.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); submitAdminAuth(); } });
 
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") {
+    closeModal(); closeAuthModal(); closeConfirmDelete(); closeLogsModal(); closeEditModal();
+  }
+});
+
 ["modal", "authModal", "editModal", "logsModal", "confirmModal"].forEach(id => {
   const el = document.getElementById(id);
   el?.addEventListener("click", e => {
@@ -1221,11 +1251,11 @@ function handleMultiPhotoInput(inputEl, targetList, gridId, onRefresh) {
   const files = Array.from(inputEl.files || []);
   if (!files.length) return;
   const remaining = MAX_PHOTOS - targetList.length;
-  if (remaining <= 0) { showToast(`الحد الأقصى ${MAX_PHOTOS} صور`); inputEl.value = ""; return; }
+  if (remaining <= 0) { showToast(`الحد الأقصى صورتان (${MAX_PHOTOS})`); inputEl.value = ""; return; }
   const batch = files.slice(0, remaining);
   if (files.length > remaining) showToast(`تم اختيار أول ${remaining} صور فقط (الحد ${MAX_PHOTOS})`);
   const refresh = onRefresh || (() => renderPreviewGrid(gridId, targetList, i => { targetList.splice(i, 1); refresh(); }));
-  batch.forEach(file => compressImage(file, 700, 0.65, dataUrl => { if (dataUrl) { targetList.push(dataUrl); refresh(); } }));
+  batch.forEach(file => compressImage(file, 700, 0.65, dataUrl => { if (dataUrl && targetList.length < MAX_PHOTOS) { targetList.push(dataUrl); refresh(); } }));
   inputEl.value = "";
 }
 
@@ -1234,6 +1264,7 @@ document.getElementById("editImgInput")?.addEventListener("change", function () 
 
 loadLocal();
 render();
+flushPendingClicks();
 
 if (auth) {
   auth.onAuthStateChanged(async (user) => {
@@ -1245,7 +1276,7 @@ if (auth) {
       showToast("هذا الحساب لا يملك صلاحية أدمن مفعّلة");
       trackAndListenVisits(false); return;
     }
-    adminUser = user; updateAdminAuthUI(); trackAndListenVisits(true);
+    adminUser = user; updateAdminAuthUI(); flushPendingClicks(); trackAndListenVisits(true);
   });
 } else { trackAndListenVisits(false); }
 
