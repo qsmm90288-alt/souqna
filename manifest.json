@@ -6,10 +6,21 @@
 "start_url": "/souqna/",
 "scope": "/souqna/",
 "display": "standalone",
+"orientation": "portrait",
 "background_color": "#ffffff",
 "theme_color": "#1b5e20",
 "icons": [
-{ "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
-{ "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+{
+  "src": "https://qsmm90288-alt.github.io/souqna/icon-192.png",
+  "sizes": "192x192",
+  "type": "image/png",
+  "purpose": "any"
+},
+{
+  "src": "https://qsmm90288-alt.github.io/souqna/icon-512.png",
+  "sizes": "512x512",
+  "type": "image/png",
+  "purpose": "any maskable"
+}
 ]
 }
