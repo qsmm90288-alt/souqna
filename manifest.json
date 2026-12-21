@@ -1,0 +1,10 @@
+{
+  "name": "سوقنا - بيع واشتري مواشي",
+  "short_name": "سوقنا",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f6f1e7",
+  "theme_color": "#15803d",
+  "dir": "rtl",
+  "lang": "ar"
+}
