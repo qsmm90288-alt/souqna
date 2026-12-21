@@ -1,26 +1,14 @@
 {
-"name": "سوقنا",
-"short_name": "سوقنا",
-"description": "منصة سودانية للمواشي والأعلاف والأدوية البيطرية",
-"categories": ["shopping", "business"],
-"start_url": "/souqna/",
-"scope": "/souqna/",
-"display": "standalone",
-"orientation": "portrait",
-"background_color": "#ffffff",
-"theme_color": "#1b5e20",
-"icons": [
-{
-  "src": "./icon-192.png",
-  "sizes": "192x192",
-  "type": "image/png",
-  "purpose": "any"
-},
-{
-  "src": "./icon-512.png",
-  "sizes": "512x512",
-  "type": "image/png",
-  "purpose": "any maskable"
-}
-]
+  "name": "سوقنا",
+  "short_name": "سوقنا",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1b7a43",
+  "theme_color": "#1b7a43",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
 }
