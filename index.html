@@ -351,10 +351,8 @@ footer{padding:12px 16px 6px}
     <div class="p">
       <h3>📊 متابعة النقرات والعمولات (1%)</h3>
       <div class="logs-summary">
-        <div class="log-stat"><small>إجمالي النقرات</small><b id="totalLogsCount">0</b></div>
+        <div class="log-stat"><small>🛒 إجمالي نقرات الشراء</small><b id="totalLogsCount">0</b></div>
         <div class="log-stat"><small>عمولة صفقات (1%)</small><b id="expectedCommissionTotal">0 جنيه</b></div>
-        <div class="log-stat"><small>💰 نقرات البيع</small><b id="sellClicksCount">0</b></div>
-        <div class="log-stat"><small>🛒 نقرات الشراء</small><b id="buyClicksCount">0</b></div>
       </div>
       <div class="logs-note" id="logsNote"></div>
       <div id="logsList"><p style="color:#666;font-size:13px">جارٍ تحميل السجلات...</p></div>
@@ -686,6 +684,7 @@ async function flushPendingClicks() {
     if (!Array.isArray(list) || !list.length) return;
     const remaining = [];
     for (const item of list) {
+      if (!item || !["whatsapp", "call", "buy_click"].includes(item.contactType)) continue;
       try {
         await db.collection("contact_logs").add(item);
       } catch (e) {
@@ -696,14 +695,20 @@ async function flushPendingClicks() {
   } catch (e) {}
 }
 
+function isBuyContactType(contactType) {
+  return ["whatsapp", "call", "buy_click"].includes(contactType);
+}
+
 function trackContactClick(ad, contactType = "whatsapp", source = "card") {
+  if (!isBuyContactType(contactType)) return;
+
   const nowMs = Date.now();
   const adId = ad && ad.id ? String(ad.id) : "";
   const adTitle = ad && ad.title ? String(ad.title) : "تواصل عام";
   const sellerPhone = ad && ad.phone ? String(ad.phone) : ADMIN_PHONE;
   const price = ad && ad.price ? String(cleanIntPrice(ad.price) || "") : "";
   const city = ad && ad.city ? String(ad.city) : "";
-  const category = ad && ad.type ? String(ad.type) : (contactType === "admin_contact" ? "إدارة" : "غير محدد");
+  const category = ad && ad.type ? String(ad.type) : "غير محدد";
 
   sendAnalyticsEvent(contactType, {
     listing_id: adId || adTitle,
@@ -728,13 +733,10 @@ function trackContactClick(ad, contactType = "whatsapp", source = "card") {
   db.collection("contact_logs").add(logDoc).catch(() => queuePendingClick(logDoc));
 
   if (firebase.firestore?.FieldValue) {
-    const inc = firebase.firestore.FieldValue.increment(1);
-    const statsUpdate = { count: inc, updatedAtMs: nowMs };
-    if (contactType === "sell_click") statsUpdate.sellCount = inc;
-    else if (["whatsapp", "call", "buy_click"].includes(contactType)) statsUpdate.buyCount = inc;
-    else statsUpdate.adminCount = inc;
-
-    db.collection("stats").doc("clicks").set(statsUpdate, { merge: true }).catch(() => {});
+    db.collection("stats").doc("clicks").set({
+      buyCount: firebase.firestore.FieldValue.increment(1),
+      updatedAtMs: nowMs
+    }, { merge: true }).catch(() => {});
   }
 }
 
@@ -875,51 +877,40 @@ function closeLogsModal() { stopLogsListeners(); document.getElementById("logsMo
 function renderAdminLogs() {
   const listEl = document.getElementById("logsList"),
     countEl = document.getElementById("totalLogsCount"),
-    sellEl = document.getElementById("sellClicksCount"),
-    buyEl = document.getElementById("buyClicksCount"),
     commEl = document.getElementById("expectedCommissionTotal"),
     noteEl = document.getElementById("logsNote");
 
+  const buyLogs = adminLogsCache.filter(x => x && isBuyContactType(x.contactType));
   const statsObj = (totalClicksStats && typeof totalClicksStats === "object") ? totalClicksStats : null;
-  const sellFromLogs = adminLogsCache.filter(x => x.contactType === "sell_click").length;
-  const buyFromLogs = adminLogsCache.filter(x => ["whatsapp", "call", "buy_click"].includes(x.contactType)).length;
+  const effectiveBuy = statsObj && typeof statsObj.buyCount === "number" ? statsObj.buyCount : buyLogs.length;
 
-  const effectiveTotal = statsObj && typeof statsObj.count === "number" ? statsObj.count : adminLogsCache.length;
-  const effectiveSell = statsObj && typeof statsObj.sellCount === "number" ? statsObj.sellCount : sellFromLogs;
-  const effectiveBuy = statsObj && typeof statsObj.buyCount === "number" ? statsObj.buyCount : buyFromLogs;
-
-  countEl.textContent = effectiveTotal.toLocaleString("en-US");
-  if (sellEl) sellEl.textContent = effectiveSell.toLocaleString("en-US");
-  if (buyEl) buyEl.textContent = effectiveBuy.toLocaleString("en-US");
+  countEl.textContent = effectiveBuy.toLocaleString("en-US");
 
   if (noteEl) {
-    noteEl.textContent = effectiveTotal > adminLogsCache.length
-      ? `يعرض أحدث ${adminLogsCache.length} سجل من أصل ${effectiveTotal.toLocaleString("en-US")} نقرة` : "";
+    noteEl.textContent = effectiveBuy > buyLogs.length
+      ? `يعرض أحدث ${buyLogs.length} سجل شراء من أصل ${effectiveBuy.toLocaleString("en-US")} نقرة شراء` : "";
   }
 
   let soldCommissionSum = 0;
-  adminLogsCache.forEach(item => {
-    if (item && ["sold_pending_commission", "sold_paid"].includes(item.status)) {
+  buyLogs.forEach(item => {
+    if (["sold_pending_commission", "sold_paid"].includes(item.status)) {
       soldCommissionSum += calcCommission(item.price);
     }
   });
   commEl.textContent = soldCommissionSum.toLocaleString("en-US") + " جنيه";
 
-  if (!adminLogsCache.length) {
-    listEl.innerHTML = '<p style="color:#666;font-size:13px">لا توجد نقرات تواصل مسجلة حتى الآن.</p>';
+  if (!buyLogs.length) {
+    listEl.innerHTML = '<p style="color:#666;font-size:13px">لا توجد نقرات شراء مسجلة حتى الآن.</p>';
     return;
   }
 
   listEl.innerHTML = "";
-  adminLogsCache.forEach(item => {
+  buyLogs.forEach(item => {
     const commVal = calcCommission(item.price),
       dt = item.clickedAtMs ? new Date(item.clickedAtMs).toLocaleString("ar-SD") : "";
-    const typeLabel = item.contactType === "sell_click" ? "💰 بيع"
-      : ["whatsapp", "call", "buy_click"].includes(item.contactType) ? "🛒 شراء/تواصل"
-      : "🛡️ إدارة";
 
     const div = document.createElement("div"); div.className = "log-item";
-    const titleB = document.createElement("b"); titleB.textContent = `${typeLabel} • ${item.adTitle || "إعلان"}`;
+    const titleB = document.createElement("b"); titleB.textContent = `🛒 ${item.adTitle || "إعلان"}`;
     const metaDiv = document.createElement("div"); metaDiv.className = "log-meta";
     metaDiv.textContent = `📞 البائع: ${item.sellerPhone || "-"}`
       + (item.price ? ` • 💰 السعر: ${formatPrice(item.price)} جنيه (عمولة 1%: ${commVal.toLocaleString("en-US")} جنيه)` : "")
@@ -1297,18 +1288,15 @@ function trackAndListenVisits(isAdmin) {
 }
 
 const bind = (id, fn) => document.getElementById(id)?.addEventListener("click", fn);
-bind("btnSell", () => {
-  trackContactClick({ id: "sell_btn", title: "ضغط زر عايز تبيع", phone: ADMIN_PHONE, type: "بيع" }, "sell_click", "home_sell_card");
-  goToSell();
-});
+bind("btnSell", goToSell);
 bind("btnBrowse", () => {
   trackContactClick({ id: "browse_btn", title: "ضغط زر عايز تشتري", phone: ADMIN_PHONE, type: "شراء" }, "buy_click", "home_buy_card");
   document.getElementById("adsTitle").scrollIntoView({ behavior: "smooth" });
 });
 bind("retryPendingBtn", retryPendingLocalAds);
-bind("btnAdminTop", () => trackContactClick({ id: "admin", title: "استفسار ضمان سوقنا", phone: ADMIN_PHONE }, "admin_contact", "guarantee_box"));
-bind("btnDelivery", () => trackContactClick({ id: "delivery", title: "استفسار توصيل", phone: ADMIN_PHONE }, "admin_contact", "delivery_box"));
-bind("btnAdminBox", () => trackContactClick({ id: "admin_box", title: "تواصل واتساب الإدارة", phone: ADMIN_PHONE }, "admin_contact", "admin_box"));
+bind("btnAdminTop", () => {});
+bind("btnDelivery", () => {});
+bind("btnAdminBox", () => {});
 bind("btnShareSite", shareSite);
 bind("btnOpenLogs", () => requireAdminAuth("متابعة العمولات", openAdminLogsModal));
 bind("btnAdminAuth", handleAdminAuthButton);
