@@ -1,10 +1,8 @@
-[
-  {
-    "relation": ["delegate_permission/common.handle_all_urls"],
-    "target": {
-      "namespace": "android_app",
-      "package_name": "io.github.qsmm90288_alt.twa",
-      "sha256_cert_fingerprints": ["ضع_البصمة_هنا"]
-    }
-  }
-]
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "io.github.qsmm90288_alt.twa",
+        "sha256_cert_fingerprints": ["E5:17:C2:83:B0:EA:D6:30:DB:CF:89:9C:62:51:5A:F2:DF:72:5E:D2:D0:F6:44:80:B1:B2:76:9C:7C:E6:5A:81"]
+      }
+    }]
