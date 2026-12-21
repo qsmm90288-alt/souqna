@@ -1,4 +1,4 @@
-const CACHE_NAME = 'souqna-v4';
+const CACHE_NAME = 'souqna-v14';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
