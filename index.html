@@ -385,7 +385,7 @@ const firebaseConfig = {
   measurementId: "G-GXVXFE4VSY"
 };
 
-let auth = null, db = null, storage = null, adminUser = null, visitsListenerStarted = false;
+let auth = null, db = null, storage = null, adminUser = null, visitsListenerStarted = false, visitCountedInSession = false;
 let deepLinkHandled = false;
 
 try {
@@ -916,7 +916,6 @@ function renderAdminLogs() {
   const statsObj = (totalClicksStats && typeof totalClicksStats === "object") ? totalClicksStats : null;
   const statsBuy = statsObj && typeof statsObj.buyCount === "number" ? statsObj.buyCount : 0;
 
-  // نعتمد على الأعلى بين عدّاد Firestore والسجلات المحمّلة مع توضيح الفرق في الملاحظة
   const effectiveBuy = Math.max(statsBuy, buyLogs.length);
   countEl.textContent = effectiveBuy.toLocaleString("en-US");
 
@@ -1318,16 +1317,37 @@ function trackAndListenVisits(isAdmin) {
   setVisitsDisplay(visits);
   if (!db) return;
   const visitRef = db.collection("stats").doc("visits");
+
+  // قراءة فورية مرة واحدة لضمان ظهور الرقم فوراً حتى لو تأخر onSnapshot
+  visitRef.get().then(doc => {
+    if (doc.exists && typeof doc.data().count === "number") {
+      setVisitsDisplay(Math.floor(doc.data().count));
+    }
+  }).catch(() => {});
+
   if (!visitsListenerStarted) {
     visitsListenerStarted = true;
-    visitRef.onSnapshot(doc => { if (doc.exists && typeof doc.data().count === "number") setVisitsDisplay(Math.floor(doc.data().count)); }, () => {});
+    visitRef.onSnapshot(
+      doc => {
+        if (doc.exists && typeof doc.data().count === "number") {
+          setVisitsDisplay(Math.floor(doc.data().count));
+        }
+      },
+      () => {}
+    );
   }
-  if (isAdmin) return;
+
+  if (isAdmin || visitCountedInSession) return;
   let countedInSession = false;
   try { countedInSession = sessionStorage.getItem("souqna_visit_counted") === "1"; } catch (e) {}
   if (!countedInSession && firebase.firestore?.FieldValue) {
+    visitCountedInSession = true;
     visitRef.set({ count: firebase.firestore.FieldValue.increment(1), updatedAtMs: Date.now() }, { merge: true })
-      .then(() => { try { sessionStorage.setItem("souqna_visit_counted", "1"); } catch (e) {} }).catch(() => {});
+      .then(() => {
+        try { sessionStorage.setItem("souqna_visit_counted", "1"); } catch (e) {}
+        setVisitsDisplay(visits + 1);
+      })
+      .catch(() => { visitCountedInSession = false; });
   }
 }
 
@@ -1406,6 +1426,7 @@ loadLocal();
 render();
 checkDeepLinkAd();
 flushPendingClicks();
+trackAndListenVisits(false);
 
 if (auth) {
   auth.onAuthStateChanged(async (user) => {
