@@ -373,6 +373,7 @@ const UPLOAD_TIMEOUT_MS = 45000;
 const SAVE_TIMEOUT_MS = 15000;
 const POST_COOLDOWN_MS = 45000;
 const PENDING_CLICKS_KEY = "souqna_pending_clicks";
+const SW_VERSION = "20261222";
 
 const firebaseConfig = {
   apiKey: "AIzaSyAV6X853x5a6OhlYbG0TT3m1PujIRn0sx0",
@@ -430,8 +431,12 @@ let currentImgs = [], editingId = "", editingImgs = [], isSavingEdit = false;
 let pendingAuthAction = null, pendingDeleteId = "", currentModalAd = null;
 let modalPhotos = [], modalPhotoIndex = 0, adminLogsCache = [], totalClicksStats = null;
 let logsUnsubscribe = null, clicksStatsUnsubscribe = null, renderTimer = null;
+let lastClickDedupeKey = "", lastClickDedupeMs = 0;
 
-function isCloudUrl(u) { return /^https?:\/\//i.test(String(u || "").trim()); }
+function isSecureImgUrl(u) {
+  const s = String(u || "").trim();
+  return /^https:\/\/[^\s]+$/i.test(s) && s.length <= 500;
+}
 
 function withTimeout(promise, ms, label = "timeout") {
   return Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error(label)), ms))]);
@@ -493,21 +498,23 @@ function norm(a) {
     : (a.createdAt && typeof a.createdAt.toMillis === "function") ? a.createdAt.toMillis()
     : (typeof a.createdAt === "number") ? a.createdAt : 0;
 
-  const imgs = Array.isArray(a.imgs) ? a.imgs.map(u => String(u || "").trim()).filter(Boolean).slice(0, MAX_PHOTOS) : [];
-  const primaryImg = String(a.img || a.image || a.imageUrl || a.photo || imgs[0] || "").trim();
+  const rawImgs = Array.isArray(a.imgs) ? a.imgs : [];
+  const imgs = rawImgs.map(u => String(u || "").trim()).filter(isSecureImgUrl).slice(0, MAX_PHOTOS);
+  const candidatePrimary = String(a.img || a.image || a.imageUrl || a.photo || imgs[0] || "").trim();
+  const primaryImg = isSecureImgUrl(candidatePrimary) ? candidatePrimary : (imgs[0] || "");
   const finalImgs = imgs.length ? imgs : (primaryImg ? [primaryImg] : []);
 
   return {
     id: String(a.id || ""),
-    title: String(a.title || a.name || "عرض بدون عنوان").trim(),
+    title: String(a.title || a.name || "عرض بدون عنوان").trim().slice(0, 90),
     price: String(cleanIntPrice(a.price || a.cost) || "").trim(),
-    city: String(a.city || a.location || a.cityName || a.place || "كل السودان").trim(),
-    phone: String(a.phone || a.whatsapp || a.tel || "").trim(),
-    type: String(a.type || a.category || a.kind || a.section || "أخرى").trim(),
+    city: String(a.city || a.location || a.cityName || a.place || "كل السودان").trim().slice(0, 40),
+    phone: String(a.phone || a.whatsapp || a.tel || "").trim().slice(0, 20),
+    type: String(a.type || a.category || a.kind || a.section || "أخرى").trim().slice(0, 30),
     status: ["available", "reserved", "sold"].includes(a.status) ? a.status : "available",
-    qty: String(a.qty || "").trim(),
-    condition: String(a.condition || "").trim(),
-    desc: String(a.desc || a.description || a.details || "").trim(),
+    qty: String(a.qty || "").trim().slice(0, 40),
+    condition: String(a.condition || "").trim().slice(0, 50),
+    desc: String(a.desc || a.description || a.details || "").trim().slice(0, 600),
     img: primaryImg, imgs: finalImgs,
     clicksCount: Number(a.clicksCount || 0) || 0,
     createdAtMs, isLocalOnly: Boolean(a.isLocalOnly)
@@ -530,7 +537,7 @@ function loadLocal() {
 function saveLocal() {
   try {
     const safeAds = ads.map(a => {
-      const safeImgs = (a.imgs || []).filter(isCloudUrl).slice(0, MAX_PHOTOS);
+      const safeImgs = (a.imgs || []).filter(isSecureImgUrl).slice(0, MAX_PHOTOS);
       return { ...a, img: safeImgs[0] || "", imgs: safeImgs };
     });
     localStorage.setItem("souqna_ads", JSON.stringify(safeAds));
@@ -559,10 +566,11 @@ async function retryPendingLocalAds() {
   let uploaded = 0;
   for (const item of pending) {
     try {
+      const safeImgs = (item.imgs || []).filter(isSecureImgUrl).slice(0, MAX_PHOTOS);
       const payload = {
         title: item.title, price: item.price, city: item.city, phone: item.phone,
         type: item.type, status: item.status, qty: item.qty, condition: item.condition,
-        desc: item.desc, img: "", imgs: [], clicksCount: 0,
+        desc: item.desc, img: safeImgs[0] || "", imgs: safeImgs, clicksCount: 0,
         createdAtMs: item.createdAtMs || Date.now(),
         createdAt: firebase.firestore?.FieldValue ? firebase.firestore.FieldValue.serverTimestamp() : Date.now()
       };
@@ -640,7 +648,7 @@ function shareCurrentAd() {
 
 async function uploadSingleAdImage(dataUrl) {
   if (!dataUrl) return { url: "", uploadedToStorage: false, error: "" };
-  if (isCloudUrl(dataUrl)) return { url: dataUrl, uploadedToStorage: true, error: "" };
+  if (isSecureImgUrl(dataUrl)) return { url: dataUrl, uploadedToStorage: true, error: "" };
   if (!IMGBB_API_KEY) {
     return { url: "", uploadedToStorage: false, error: "missing_imgbb_key" };
   }
@@ -661,7 +669,7 @@ async function uploadSingleAdImage(dataUrl) {
     );
     const json = await res.json().catch(() => null);
     const imgUrl = json?.data?.display_url || json?.data?.url || "";
-    if (json && json.success && imgUrl) {
+    if (json && json.success && isSecureImgUrl(imgUrl)) {
       return { url: imgUrl, uploadedToStorage: true, error: "" };
     }
     return { url: "", uploadedToStorage: false, error: json?.error?.message || "imgbb_upload_failed" };
@@ -679,7 +687,7 @@ async function uploadAdImages(imgs) {
   let failedCount = 0;
   let lastError = "";
   for (const res of results) {
-    if (res.uploadedToStorage && res.url) urls.push(res.url);
+    if (res.uploadedToStorage && isSecureImgUrl(res.url)) urls.push(res.url);
     else {
       failedCount++;
       lastError = res.error || "imgbb_upload_failed";
@@ -723,6 +731,11 @@ function trackContactClick(ad, contactType = "whatsapp", source = "card") {
 
   const nowMs = Date.now();
   const adId = ad && ad.id ? String(ad.id) : "";
+  const dedupeKey = `${contactType}:${source}:${adId}`;
+  if (dedupeKey === lastClickDedupeKey && (nowMs - lastClickDedupeMs) < 1200) return;
+  lastClickDedupeKey = dedupeKey;
+  lastClickDedupeMs = nowMs;
+
   const adTitle = ad && ad.title ? String(ad.title) : "تواصل عام";
   const sellerPhone = ad && ad.phone ? String(ad.phone) : ADMIN_PHONE;
   const price = ad && ad.price ? String(cleanIntPrice(ad.price) || "") : "";
@@ -1034,7 +1047,7 @@ function renderGallerySlide() {
 function viewAd(ad) {
   if (!ad) return;
   currentModalAd = ad;
-  modalPhotos = (ad.imgs && ad.imgs.length) ? ad.imgs.slice(0, MAX_PHOTOS) : (ad.img ? [ad.img] : []);
+  modalPhotos = (ad.imgs && ad.imgs.length) ? ad.imgs.filter(isSecureImgUrl).slice(0, MAX_PHOTOS) : (isSecureImgUrl(ad.img) ? [ad.img] : []);
   modalPhotoIndex = 0;
   sendAnalyticsEvent("view_listing", { listing_id: String(ad.id || ad.title), category: String(ad.type || "أخرى") });
   renderGallerySlide();
@@ -1072,7 +1085,7 @@ function openEditAd(ad) {
   if (!ad) return;
   if (!adminUser) { requireAdminAuth("تعديل إعلان", () => openEditAd(ad)); return; }
   isSavingEdit = false; editingId = ad.id;
-  editingImgs = (ad.imgs && ad.imgs.length) ? ad.imgs.slice(0, MAX_PHOTOS) : (ad.img ? [ad.img] : []);
+  editingImgs = (ad.imgs && ad.imgs.length) ? ad.imgs.filter(isSecureImgUrl).slice(0, MAX_PHOTOS) : (isSecureImgUrl(ad.img) ? [ad.img] : []);
   document.getElementById("eTitle").value = ad.title || "";
   document.getElementById("ePrice").value = ad.price || "";
   document.getElementById("eCity").value = ad.city || "";
@@ -1110,7 +1123,13 @@ async function saveEditedAd() {
 
   try {
     const uploadRes = await uploadAdImages(editingImgs);
-    const finalImgs = uploadRes.urls;
+    if (editingImgs.length && !uploadRes.urls.length) {
+      isSavingEdit = false; btn.disabled = false; if (cancelBtn) cancelBtn.disabled = false;
+      btn.textContent = "حفظ التعديلات ✅"; refreshEditPreviewGrid();
+      showToast("تعذر رفع الصور (" + (uploadRes.lastError || "حاول مرة أخرى") + ")");
+      return;
+    }
+    const finalImgs = uploadRes.urls.filter(isSecureImgUrl).slice(0, MAX_PHOTOS);
     const updatedFields = { title, price, city, phone, type, status, qty, condition, desc, img: finalImgs[0] || "", imgs: finalImgs, createdAtMs: target.createdAtMs || Date.now(), isLocalOnly: false };
     const finishEdit = (msg) => {
       ads[idx] = norm({ ...target, ...updatedFields }); saveLocal();
@@ -1120,10 +1139,11 @@ async function saveEditedAd() {
     if (!db || !target.id) { finishEdit("تم تحديث الإعلان ✅"); return; }
     btn.textContent = "جارٍ حفظ التعديلات...";
     await withTimeout(db.collection("ads").doc(target.id).set(updatedFields, { merge: true }), SAVE_TIMEOUT_MS, "save_timeout");
-    finishEdit(uploadRes.failedCount ? "تم الحفظ (تعذر رفع بعض الصور)" : "تم حفظ التعديلات بنجاح ✅");
+    finishEdit(uploadRes.failedCount ? "تم الحفظ (تم استبعاد الصور غير الصالحة)" : "تم حفظ التعديلات بنجاح ✅");
   } catch (e) {
     isSavingEdit = false; btn.disabled = false; if (cancelBtn) cancelBtn.disabled = false;
-    btn.textContent = "حفظ التعديلات ✅"; showToast("تعذر حفظ التعديلات في السحابة");
+    btn.textContent = "حفظ التعديلات ✅"; refreshEditPreviewGrid();
+    showToast("تعذر حفظ التعديلات في السحابة");
   }
 }
 
@@ -1167,7 +1187,7 @@ function render() {
     const photoCount = Math.min(MAX_PHOTOS, (a.imgs && a.imgs.length) ? a.imgs.length : (a.img ? 1 : 0));
     let countBadge = null;
     if (photoCount > 1) { countBadge = document.createElement("span"); countBadge.className = "photo-count-badge"; countBadge.textContent = `📷 ${photoCount}`; }
-    const img = document.createElement("img"); img.src = a.img || PLACEHOLDER_IMG; img.alt = a.title; img.loading = "lazy";
+    const img = document.createElement("img"); img.src = isSecureImgUrl(a.img) ? a.img : PLACEHOLDER_IMG; img.alt = a.title; img.loading = "lazy";
     img.onerror = function () { this.onerror = null; this.src = PLACEHOLDER_IMG; };
 
     const inn = document.createElement("div"); inn.className = "in";
@@ -1255,7 +1275,7 @@ async function publishAd() {
     return;
   }
 
-  const finalImgs = uploadRes.urls.slice(0, MAX_PHOTOS);
+  const finalImgs = uploadRes.urls.filter(isSecureImgUrl).slice(0, MAX_PHOTOS);
   const adData = {
     title, price, city: city || "كل السودان", phone, type, status, qty, condition, desc,
     img: finalImgs[0] || "", imgs: finalImgs, clicksCount: 0, createdAtMs: nowMs,
@@ -1281,7 +1301,7 @@ async function publishAd() {
     const localCopy = norm({ ...adData, id: docRef.id, createdAtMs: nowMs, isLocalOnly: false });
     if (!ads.some(x => x.id === docRef.id)) ads.unshift(localCopy);
     saveLocal();
-    finishUI(uploadRes.failedCount ? "تم النشر (تعذر رفع بعض الصور)" : "تم نشر إعلانك بنجاح ✅", "firestore");
+    finishUI(uploadRes.failedCount ? "تم النشر (تم استبعاد الصور غير الصالحة)" : "تم نشر إعلانك بنجاح ✅", "firestore");
   } catch (e) {
     ads.unshift(norm({ ...adData, id: "local_" + nowMs, isLocalOnly: true }));
     saveLocal();
@@ -1345,6 +1365,9 @@ document.addEventListener("keydown", e => {
   }
 });
 
+window.addEventListener("pagehide", stopLogsListeners);
+window.addEventListener("beforeunload", stopLogsListeners);
+
 ["modal", "authModal", "editModal", "logsModal", "confirmModal"].forEach(id => {
   const el = document.getElementById(id);
   el?.addEventListener("click", e => {
@@ -1407,7 +1430,7 @@ if (db) {
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js").catch(() => {});
+    navigator.serviceWorker.register(`./sw.js?v=${SW_VERSION}`).catch(() => {});
   });
 }
 </script>
