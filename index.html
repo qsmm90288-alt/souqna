@@ -914,13 +914,18 @@ function renderAdminLogs() {
 
   const buyLogs = adminLogsCache.filter(x => x && isBuyContactType(x.contactType));
   const statsObj = (totalClicksStats && typeof totalClicksStats === "object") ? totalClicksStats : null;
-  const effectiveBuy = statsObj && typeof statsObj.buyCount === "number" ? statsObj.buyCount : buyLogs.length;
+  const statsBuy = statsObj && typeof statsObj.buyCount === "number" ? statsObj.buyCount : 0;
 
+  // نعتمد على الأعلى بين عدّاد Firestore والسجلات المحمّلة مع توضيح الفرق في الملاحظة
+  const effectiveBuy = Math.max(statsBuy, buyLogs.length);
   countEl.textContent = effectiveBuy.toLocaleString("en-US");
 
   if (noteEl) {
-    noteEl.textContent = effectiveBuy > buyLogs.length
-      ? `يعرض أحدث ${buyLogs.length} سجل شراء من أصل ${effectiveBuy.toLocaleString("en-US")} نقرة شراء` : "";
+    if (statsBuy !== buyLogs.length) {
+      noteEl.textContent = `السجلات الظاهرة: ${buyLogs.length.toLocaleString("en-US")} • عدّاد Firestore (buyCount): ${statsBuy.toLocaleString("en-US")}`;
+    } else {
+      noteEl.textContent = "";
+    }
   }
 
   let soldCommissionSum = 0;
