@@ -10,21 +10,24 @@
 <meta name="keywords" content="سوقنا, مواشي السودان, بيع وشراء مواشي, ضان, ماعز, بقر, إبل, أعلاف, أدوية بيطرية, الكاملين, مدني, الخرطوم, السودان">
 <meta name="robots" content="index, follow">
 <meta name="author" content="سوقنا">
-<link rel="canonical" href="https://qsmm90288-alt.github.io/souqna/?v=18/">
+<link rel="canonical" href="https://qsmm90288-alt.github.io/souqna/">
 
 <!-- Open Graph لمشاركة واتساب وفيسبوك -->
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="سوقنا">
 <meta property="og:title" content="سوقنا | بيع وشراء المواشي والأعلاف والأدوية البيطرية">
 <meta property="og:description" content="انشر إعلانك مجاناً وتواصل مع البائع مباشرة. ضان، ماعز، بقر، إبل، أعلاف وأدوية بيطرية.">
-<meta property="og:url" content="https://qsmm90288-alt.github.io/souqna/?v=18/">
-
+<meta property="og:url" content="https://qsmm90288-alt.github.io/souqna/">
 <meta property="og:locale" content="ar_SD">
+<meta property="og:image" content="https://qsmm90288-alt.github.io/souqna/souqna-og.jpg?v=18">
+<meta property="og:image:secure_url" content="https://qsmm90288-alt.github.io/souqna/souqna-og.jpg?v=18">
+<meta property="og:image:type" content="image/jpeg">
 
 <!-- Twitter Card -->
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="سوقنا | بيع وشراء المواشي والأعلاف والأدوية البيطرية">
 <meta name="twitter:description" content="منصة سودانية لبيع وشراء المواشي والأعلاف والأدوية البيطرية بتواصل مباشر وعمولة 1% بعد البيع.">
+<meta name="twitter:image" content="https://qsmm90288-alt.github.io/souqna/souqna-og.jpg?v=18">
 
 <!-- إعدادات التطبيق PWA وGoogle Play -->
 <link rel="manifest" href="manifest.json">
@@ -38,12 +41,12 @@
   "@context": "https://schema.org",
   "@type": "WebSite",
   "name": "سوقنا",
-  "url": "https://qsmm90288-alt.github.io/souqna/?v=18/",
+  "url": "https://qsmm90288-alt.github.io/souqna/",
   "description": "منصة سوقنا لبيع وشراء المواشي والأعلاف والأدوية البيطرية في السودان. النشر مجاني والتواصل مباشر مع البائع.",
   "inLanguage": "ar",
   "potentialAction": {
     "@type": "SearchAction",
-    "target": "https://qsmm90288-alt.github.io/souqna/?v=18?q={search_term_string}",
+    "target": "https://qsmm90288-alt.github.io/souqna/?q={search_term_string}",
     "query-input": "required name=search_term_string"
   }
 }
@@ -167,11 +170,6 @@ footer{padding:12px 16px 6px}
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-storage-compat.js"></script>
-
-<meta property="og:image" content="https://qsmm90288-alt.github.io/souqna/?v=18souqna-og.jpg?v=18">
-<meta property="og:image:secure_url" content="https://qsmm90288-alt.github.io/souqna/?v=18souqna-og.jpg?v=18">
-<meta property="og:image:type" content="image/jpeg">
-<meta name="twitter:image" content="https://qsmm90288-alt.github.io/souqna/?v=18souqna-og.jpg?v=18">
 </head>
 <body>
 <header>
@@ -366,7 +364,7 @@ footer{padding:12px 16px 6px}
 <script>
 const ADMIN_PHONE = "249914212487";
 const COMMISSION_RATE = 0.01;
-const SITE_URL = "https://qsmm90288-alt.github.io/souqna/?v=18";
+const SITE_URL = "https://qsmm90288-alt.github.io/souqna/";
 const KNOWN_TYPES = ["ضان", "ماعز", "بقر", "إبل", "أعلاف", "أدوية بيطرية"];
 const MAX_PHOTOS = 2;
 const MAX_FILE_BYTES = 8 * 1024 * 1024;
@@ -387,6 +385,7 @@ const firebaseConfig = {
 };
 
 let auth = null, db = null, storage = null, adminUser = null, visitsListenerStarted = false;
+let deepLinkHandled = false;
 
 try {
   if (typeof firebase !== "undefined") {
@@ -436,6 +435,25 @@ function isCloudUrl(u) { return /^https?:\/\//i.test(String(u || "").trim()); }
 
 function withTimeout(promise, ms, label = "timeout") {
   return Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error(label)), ms))]);
+}
+
+function buildShareUrl(adId) {
+  if (!adId) return SITE_URL;
+  return SITE_URL + "?ad=" + encodeURIComponent(String(adId).trim());
+}
+
+function checkDeepLinkAd() {
+  if (deepLinkHandled || !ads.length) return;
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const adId = params.get("ad");
+    if (!adId) { deepLinkHandled = true; return; }
+    const found = ads.find(x => x.id === adId);
+    if (found) {
+      deepLinkHandled = true;
+      viewAd(found);
+    }
+  } catch (e) {}
 }
 
 function normalizeArabicSearch(text) {
@@ -611,10 +629,11 @@ function shareSite() {
 function shareCurrentAd() {
   if (!currentModalAd) return;
   const a = currentModalAd;
+  const shareLink = buildShareUrl(a.id);
   const lines = [`🐑 ${a.title}`, `💰 السعر: ${formatPrice(a.price)} جنيه`, `📍 ${a.city || "كل السودان"} • ${a.type || "أخرى"}`];
   if (a.qty) lines.push(`📦 الكمية: ${a.qty}`);
   if (a.condition) lines.push(`🏷️ الحالة: ${a.condition}`);
-  lines.push(`شاهد الإعلان في سوقنا: ${SITE_URL}`);
+  lines.push(`شاهد الإعلان في سوقنا: ${shareLink}`);
   sendAnalyticsEvent("share_listing", { listing_id: String(a.id || a.title), category: String(a.type || "أخرى") });
   window.open("https://api.whatsapp.com/send?text=" + encodeURIComponent(lines.join("\n")), "_blank", "noopener,noreferrer");
 }
@@ -622,7 +641,7 @@ function shareCurrentAd() {
 async function uploadSingleAdImage(dataUrl) {
   if (!dataUrl) return { url: "", uploadedToStorage: false, error: "" };
   if (isCloudUrl(dataUrl)) return { url: dataUrl, uploadedToStorage: true, error: "" };
-  if (!IMGBB_API_KEY || IMGBB_API_KEY === "ضع_مفتاح_IMGBB_هنا") {
+  if (!IMGBB_API_KEY) {
     return { url: "", uploadedToStorage: false, error: "missing_imgbb_key" };
   }
   try {
@@ -652,10 +671,10 @@ async function uploadSingleAdImage(dataUrl) {
   }
 }
 
-async function uploadAdImages(imgs, adIdHint = "ad") {
+async function uploadAdImages(imgs) {
   const list = (imgs || []).slice(0, MAX_PHOTOS);
   if (!list.length) return { urls: [], failedCount: 0, lastError: "" };
-  const results = await Promise.all(list.map((img, i) => uploadSingleAdImage(img, adIdHint, i)));
+  const results = await Promise.all(list.map(img => uploadSingleAdImage(img)));
   const urls = [];
   let failedCount = 0;
   let lastError = "";
@@ -1090,7 +1109,7 @@ async function saveEditedAd() {
   btn.textContent = "جارٍ رفع الصور..."; refreshEditPreviewGrid();
 
   try {
-    const uploadRes = await uploadAdImages(editingImgs, target.id || "edit");
+    const uploadRes = await uploadAdImages(editingImgs);
     const finalImgs = uploadRes.urls;
     const updatedFields = { title, price, city, phone, type, status, qty, condition, desc, img: finalImgs[0] || "", imgs: finalImgs, createdAtMs: target.createdAtMs || Date.now(), isLocalOnly: false };
     const finishEdit = (msg) => {
@@ -1229,7 +1248,7 @@ async function publishAd() {
   btn.textContent = currentImgs.length ? "جارٍ رفع الصور..." : "جارٍ النشر...";
 
   const nowMs = Date.now();
-  const uploadRes = await uploadAdImages(currentImgs, "new");
+  const uploadRes = await uploadAdImages(currentImgs);
   if (currentImgs.length && !uploadRes.urls.length) {
     btn.disabled = false; btn.textContent = "+ أضف إعلان مجاني - بيع هسي";
     showToast("تعذر رفع الصور (" + (uploadRes.lastError || "حاول مرة أخرى") + ")");
@@ -1294,9 +1313,6 @@ bind("btnBrowse", () => {
   document.getElementById("adsTitle").scrollIntoView({ behavior: "smooth" });
 });
 bind("retryPendingBtn", retryPendingLocalAds);
-bind("btnAdminTop", () => {});
-bind("btnDelivery", () => {});
-bind("btnAdminBox", () => {});
 bind("btnShareSite", shareSite);
 bind("btnOpenLogs", () => requireAdminAuth("متابعة العمولات", openAdminLogsModal));
 bind("btnAdminAuth", handleAdminAuthButton);
@@ -1360,6 +1376,7 @@ document.getElementById("editImgInput")?.addEventListener("change", function () 
 
 loadLocal();
 render();
+checkDeepLinkAd();
 flushPendingClicks();
 
 if (auth) {
@@ -1383,6 +1400,7 @@ if (db) {
     const pendingLocal = ads.filter(a => a.isLocalOnly && String(a.id).startsWith("local_"));
     ads = sortAdsDesc([...fromDb, ...pendingLocal]);
     saveLocal();
+    checkDeepLinkAd();
     scheduleRender();
   }, () => scheduleRender());
 }
@@ -1391,12 +1409,6 @@ if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     navigator.serviceWorker.register("./sw.js").catch(() => {});
   });
-}
-
-function buildShareUrl(adId) {
-  const base = "https://qsmm90288-alt.github.io/souqna/?v=18";
-  if (!adId) return base;
-  return base + "&ad=" + encodeURIComponent(String(adId).trim());
 }
 </script>
 </body>
