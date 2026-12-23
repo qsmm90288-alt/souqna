@@ -103,6 +103,8 @@ h2.sec{padding:14px;text-align:center;font-size:24px}
 .ad.is-sold{opacity:.78}
 .ad img{width:100%;height:148px;object-fit:cover;background:#eee}
 .photo-count-badge{position:absolute;top:8px;left:8px;background:rgba(17,24,39,.78);color:#fff;padding:3px 8px;border-radius:999px;font-size:11px;font-weight:700}
+.fav-btn{position:absolute;bottom:8px;left:8px;width:34px;height:34px;border-radius:999px;border:0;background:rgba(255,255,255,.92);color:#374151;font-size:16px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.16);display:flex;align-items:center;justify-content:center;z-index:2}
+.fav-btn.active{background:#fef08a;color:#92400e}
 .status-badge{position:absolute;top:8px;right:8px;padding:4px 9px;border-radius:999px;font-size:11px;font-weight:800;color:#fff;background:#15803d}
 .status-badge.reserved{background:#d97706}
 .status-badge.sold{background:#dc2626}
@@ -137,8 +139,8 @@ input,select,textarea{width:100%;padding:13px;border:1px solid #ddd;border-radiu
 .extra-toggle{width:100%;background:#f9fafb;border:1px solid #e5e7eb;color:#111;padding:11px 14px;border-radius:12px;font-size:14px;font-weight:800;cursor:pointer;margin-bottom:10px;text-align:right}
 .extra-panel{display:none;background:#fafafa;border:1px solid #ececec;border-radius:12px;padding:12px;margin-bottom:10px}
 .extra-panel.open{display:block}
-.gallery-wrap{position:relative;background:#111}
-.gallery-wrap img{width:100%;height:240px;object-fit:cover;display:block}
+.gallery-wrap{position:relative;background:#111;touch-action:pan-y}
+.gallery-wrap img{width:100%;height:240px;object-fit:cover;display:block;user-select:none}
 .gallery-nav{position:absolute;top:50%;transform:translateY(-50%);background:rgba(0,0,0,.55);color:#fff;border:0;width:34px;height:34px;border-radius:999px;font-size:18px;font-weight:900;cursor:pointer}
 .gallery-prev{right:10px}
 .gallery-next{left:10px}
@@ -225,6 +227,7 @@ footer{padding:12px 16px 6px}
 </div>
 <div id="filters" style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:0 14px 12px">
 <button class="filter-btn active" type="button" data-filter="الكل">الكل</button>
+<button class="filter-btn" type="button" data-filter="المفضلة">⭐ المفضلة</button>
 <button class="filter-btn" type="button" data-filter="ضان">🐑 ضان</button>
 <button class="filter-btn" type="button" data-filter="ماعز">🐐 ماعز</button>
 <button class="filter-btn" type="button" data-filter="بقر">🐄 بقر</button>
@@ -298,7 +301,7 @@ footer{padding:12px 16px 6px}
 
 <div id="modal">
   <div id="modalBox">
-    <div class="gallery-wrap">
+    <div class="gallery-wrap" id="galleryWrap">
       <img id="mImg" alt="صورة الإعلان">
       <button type="button" class="gallery-nav gallery-prev" id="galleryPrev" aria-label="الصورة السابقة">›</button>
       <button type="button" class="gallery-nav gallery-next" id="galleryNext" aria-label="الصورة التالية">‹</button>
@@ -314,6 +317,7 @@ footer{padding:12px 16px 6px}
       <p id="mDesc" style="margin:8px 0;color:#444"></p>
       <a class="btn green2" id="mWA" href="https://api.whatsapp.com/send?phone=249914212487" target="_blank" rel="noopener noreferrer">واتساب البائع 💬</a>
       <a class="btn blue" id="mCall" href="tel:+249914212487">📞 اتصال مباشر بالبائع</a>
+      <button type="button" class="btn yellow" id="modalFavBtn">⭐ حفظ في المفضلة</button>
       <button type="button" class="btn share-btn" id="shareAdBtn">📤 مشاركة الإعلان في واتساب</button>
       <button type="button" class="btn gray" id="copyPhoneBtn">📋 نسخ رقم البائع</button>
       <a class="btn gray" id="reportAdBtn" href="#" target="_blank" rel="noopener noreferrer">🚩 إبلاغ عن مخالفة</a>
@@ -413,6 +417,7 @@ const UPLOAD_TIMEOUT_MS = 45000;
 const SAVE_TIMEOUT_MS = 15000;
 const POST_COOLDOWN_MS = 45000;
 const PENDING_CLICKS_KEY = "souqna_pending_clicks";
+const FAVORITES_KEY = "souqna_favorites";
 const SW_VERSION = "20261223";
 const PAGE_SIZE = 30;
 const SOLD_HIDE_MS = 7 * 24 * 60 * 60 * 1000;
@@ -428,7 +433,7 @@ const firebaseConfig = {
 };
 
 let auth = null, db = null, adminUser = null, visitsListenerStarted = false, visitCountedInSession = false;
-let deepLinkHandled = false, adsLimit = PAGE_SIZE, adsUnsubscribe = null, deferredInstallPrompt = null;
+let deepLinkHandled = false, adsLimit = PAGE_SIZE, hasMoreAds = false, adsUnsubscribe = null, deferredInstallPrompt = null;
 
 try {
   if (typeof firebase !== "undefined") {
@@ -468,11 +473,49 @@ const PLACEHOLDER_IMG = "data:image/svg+xml;charset=UTF-8," + encodeURIComponent
 );
 
 let ads = [], visits = 0, curFilter = "الكل", searchQuery = "";
+let favoriteIds = new Set();
 let currentImgs = [], editingId = "", editingImgs = [], isSavingEdit = false;
 let pendingAuthAction = null, pendingDeleteId = "", currentModalAd = null;
 let modalPhotos = [], modalPhotoIndex = 0, adminLogsCache = [], totalClicksStats = null;
 let logsUnsubscribe = null, clicksStatsUnsubscribe = null, renderTimer = null;
 let lastClickDedupeKey = "", lastClickDedupeMs = 0;
+
+function loadFavorites() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(FAVORITES_KEY) || "[]");
+    favoriteIds = new Set(Array.isArray(raw) ? raw.map(String) : []);
+  } catch (e) { favoriteIds = new Set(); }
+}
+
+function saveFavorites() {
+  try { localStorage.setItem(FAVORITES_KEY, JSON.stringify(Array.from(favoriteIds))); } catch (e) {}
+}
+
+function isFavorite(id) {
+  return id ? favoriteIds.has(String(id)) : false;
+}
+
+function updateModalFavButton() {
+  const btn = document.getElementById("modalFavBtn");
+  if (!btn || !currentModalAd) return;
+  const fav = isFavorite(currentModalAd.id);
+  btn.textContent = fav ? "★ محفوظ في المفضلة" : "⭐ حفظ في المفضلة";
+}
+
+function toggleFavorite(ad) {
+  if (!ad || !ad.id) return;
+  const key = String(ad.id);
+  if (favoriteIds.has(key)) {
+    favoriteIds.delete(key);
+    showToast("تمت الإزالة من المفضلة");
+  } else {
+    favoriteIds.add(key);
+    showToast("تمت الإضافة إلى المفضلة ⭐");
+  }
+  saveFavorites();
+  updateModalFavButton();
+  render();
+}
 
 function isSecureImgUrl(u) {
   const s = String(u || "").trim();
@@ -507,10 +550,7 @@ function checkDeepLinkAd() {
     const adId = params.get("ad");
     if (!adId) { deepLinkHandled = true; return; }
     const found = ads.find(x => x.id === adId);
-    if (found) {
-      deepLinkHandled = true;
-      viewAd(found);
-    }
+    if (found) { deepLinkHandled = true; viewAd(found); }
   } catch (e) {}
 }
 
@@ -1065,6 +1105,7 @@ function viewAd(ad) {
   modalPhotoIndex = 0;
   sendAnalyticsEvent("view_listing", { listing_id: String(ad.id || ad.title), category: String(ad.type || "أخرى") });
   renderGallerySlide();
+  updateModalFavButton();
   const st = getStatusMeta(ad.status);
   document.getElementById("mTitle").innerText = ad.title;
   document.getElementById("mPrice").innerText = `${formatPrice(ad.price)} جنيه • ${st.label}`;
@@ -1187,16 +1228,21 @@ async function saveEditedAd() {
 function executeDeleteAd() {
   const id = pendingDeleteId; closeConfirmDelete();
   if (!id || !adminUser) return;
-  const removeLocally = (msg) => { ads = ads.filter(x => x.id !== id); saveLocal(); render(); showToast(msg); };
+  const removeLocally = (msg) => {
+    ads = ads.filter(x => x.id !== id);
+    if (favoriteIds.delete(String(id))) saveFavorites();
+    saveLocal(); render(); showToast(msg);
+  };
   if (!db || id.startsWith("local_")) { removeLocally("تم حذف الإعلان ✅"); return; }
   db.collection("ads").doc(id).delete()
     .then(() => removeLocally("تم حذف الإعلان نهائياً ✅"))
     .catch(() => showToast("تعذر الحذف (تحقق من صلاحيات الأدمن)"));
 }
 
-function matchesFilter(adType, filterVal) {
+function matchesFilter(ad, filterVal) {
   if (filterVal === "الكل") return true;
-  const aNorm = normalizeArabicSearch(adType), fNorm = normalizeArabicSearch(filterVal);
+  if (filterVal === "المفضلة") return isFavorite(ad.id);
+  const aNorm = normalizeArabicSearch(ad.type), fNorm = normalizeArabicSearch(filterVal);
   if (filterVal === "أخرى") return !KNOWN_TYPES.some(k => normalizeArabicSearch(k) === aNorm) || aNorm === fNorm;
   return aNorm === fNorm;
 }
@@ -1215,20 +1261,33 @@ function render() {
 
   const q = normalizeArabicSearch(searchQuery.trim());
   const list = sorted.filter(a => {
-    if (!matchesFilter(a.type, curFilter)) return false;
+    if (!matchesFilter(a, curFilter)) return false;
     if (!q) return true;
     return normalizeArabicSearch([a.title, a.city, a.type, a.qty, a.condition, a.payment, a.desc].join(" ")).includes(q);
   });
 
   const no = document.getElementById("noAds");
   no.style.display = list.length ? "none" : "block";
-  no.innerText = list.length ? "" : (q ? `مافي نتائج مطابقة لـ «${searchQuery.trim()}»` : (curFilter === "الكل" ? "لسه مافي إعلانات، كن أول واحد يعرض 👆" : `مافي إعلانات في قسم ${curFilter} لسه`));
+  no.innerText = list.length ? "" : (
+    q ? `مافي نتائج مطابقة لـ «${searchQuery.trim()}»` :
+    curFilter === "المفضلة" ? "لسه ما أضفت إعلانات للمفضلة ⭐" :
+    (curFilter === "الكل" ? "لسه مافي إعلانات، كن أول واحد يعرض 👆" : `مافي إعلانات في قسم ${curFilter} لسه`)
+  );
 
   const frag = document.createDocumentFragment();
   list.forEach(a => {
     const d = document.createElement("div"); d.className = "ad" + (a.status === "sold" ? " is-sold" : "");
     const st = getStatusMeta(a.status);
     const badge = document.createElement("span"); badge.className = "status-badge " + st.cls; badge.textContent = st.label;
+
+    const fav = isFavorite(a.id);
+    const favBtn = document.createElement("button");
+    favBtn.type = "button";
+    favBtn.className = "fav-btn" + (fav ? " active" : "");
+    favBtn.textContent = fav ? "★" : "☆";
+    favBtn.setAttribute("aria-label", fav ? "إزالة من المفضلة" : "إضافة إلى المفضلة");
+    favBtn.addEventListener("click", (e) => { e.stopPropagation(); toggleFavorite(a); });
+
     const photoCount = Math.min(MAX_PHOTOS, (a.imgs && a.imgs.length) ? a.imgs.length : (a.img ? 1 : 0));
     let countBadge = null;
     if (photoCount > 1) { countBadge = document.createElement("span"); countBadge.className = "photo-count-badge"; countBadge.textContent = `📷 ${photoCount}`; }
@@ -1271,14 +1330,14 @@ function render() {
       manageRow.appendChild(be); manageRow.appendChild(bd); inn.appendChild(manageRow);
     }
 
-    d.appendChild(badge); if (countBadge) d.appendChild(countBadge); d.appendChild(img); d.appendChild(inn);
+    d.appendChild(badge); if (countBadge) d.appendChild(countBadge); d.appendChild(favBtn); d.appendChild(img); d.appendChild(inn);
     frag.appendChild(d);
   });
   box.replaceChildren(frag);
 
   const loadMoreWrap = document.getElementById("loadMoreWrap");
   if (loadMoreWrap) {
-    loadMoreWrap.style.display = (db && ads.filter(x => !x.isLocalOnly).length >= adsLimit) ? "block" : "none";
+    loadMoreWrap.style.display = (db && hasMoreAds) ? "block" : "none";
   }
 }
 
@@ -1402,9 +1461,12 @@ function trackAndListenVisits(isAdmin) {
 function subscribeAds() {
   if (!db) return;
   if (typeof adsUnsubscribe === "function") adsUnsubscribe();
-  adsUnsubscribe = db.collection("ads").orderBy("createdAtMs", "desc").limit(adsLimit).onSnapshot(snap => {
-    const fromDb = [];
-    snap.forEach(doc => { const d = norm({ id: doc.id, ...doc.data() }); if (d) fromDb.push(d); });
+  const fetchLimit = adsLimit + 1;
+  adsUnsubscribe = db.collection("ads").orderBy("createdAtMs", "desc").limit(fetchLimit).onSnapshot(snap => {
+    const docs = [];
+    snap.forEach(doc => { const d = norm({ id: doc.id, ...doc.data() }); if (d) docs.push(d); });
+    hasMoreAds = docs.length > adsLimit;
+    const fromDb = hasMoreAds ? docs.slice(0, adsLimit) : docs;
     const pendingLocal = ads.filter(a => a.isLocalOnly && String(a.id).startsWith("local_"));
     ads = sortAdsForDisplay([...fromDb, ...pendingLocal]);
     saveLocal();
@@ -1440,6 +1502,7 @@ bind("copyLogsSummaryBtn", () => {
 bind("imgBtn", () => document.getElementById("imgInput").click());
 bind("toggleExtraBtn", () => document.getElementById("extraPanel")?.classList.toggle("open"));
 bind("publishBtn", publishAd);
+bind("modalFavBtn", () => { if (currentModalAd) toggleFavorite(currentModalAd); });
 bind("shareAdBtn", shareCurrentAd);
 bind("copyPhoneBtn", copySellerPhone);
 bind("closeModalBtn", closeModal);
@@ -1460,6 +1523,27 @@ bind("installAppBtn", async () => {
   deferredInstallPrompt = null;
   document.getElementById("installBanner")?.classList.remove("show");
 });
+
+// السحب باللمس لمعرض الصور داخل نافذة العرض
+const galleryWrap = document.getElementById("galleryWrap");
+let touchStartX = 0, touchStartY = 0;
+galleryWrap?.addEventListener("touchstart", (e) => {
+  const t = e.changedTouches?.[0];
+  if (!t) return;
+  touchStartX = t.clientX;
+  touchStartY = t.clientY;
+}, { passive: true });
+galleryWrap?.addEventListener("touchend", (e) => {
+  const t = e.changedTouches?.[0];
+  if (!t || modalPhotos.length <= 1) return;
+  const dx = t.clientX - touchStartX;
+  const dy = t.clientY - touchStartY;
+  if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+    if (dx < 0) modalPhotoIndex++;
+    else modalPhotoIndex--;
+    renderGallerySlide();
+  }
+}, { passive: true });
 
 document.getElementById("fPrice")?.addEventListener("input", updatePriceHint);
 document.getElementById("searchInput")?.addEventListener("input", e => { searchQuery = e.target.value || ""; render(); });
@@ -1509,6 +1593,7 @@ function handleMultiPhotoInput(inputEl, targetList, gridId, onRefresh) {
 document.getElementById("imgInput")?.addEventListener("change", function () { handleMultiPhotoInput(this, currentImgs, "previewGrid"); });
 document.getElementById("editImgInput")?.addEventListener("change", function () { handleMultiPhotoInput(this, editingImgs, "editPreviewGrid", refreshEditPreviewGrid); });
 
+loadFavorites();
 loadLocal();
 applyUrlQueryParams();
 render();
