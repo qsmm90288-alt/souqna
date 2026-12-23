@@ -60,6 +60,9 @@ header h1{font-size:32px}
 header p{margin-top:10px;opacity:.95}
 .badges{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:16px}
 .badges span{background:#fff;color:#111;padding:8px 12px;border-radius:999px;font-size:13px;font-weight:700}
+.install-banner{display:none;margin:12px 14px 0;background:#111827;color:#fff;padding:12px 14px;border-radius:14px;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.install-banner.show{display:flex}
+.install-banner button{border:0;background:#facc15;color:#111;padding:8px 14px;border-radius:10px;font-weight:800;cursor:pointer}
 .stats-bar{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 14px 0}
 .stat-box{background:#fff;border-radius:14px;padding:12px;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.06);border:1px solid #ece6d8}
 .stat-box small{display:block;color:#666;font-size:12px;font-weight:700}
@@ -97,6 +100,7 @@ h2.sec{padding:14px;text-align:center;font-size:24px}
 #ads{padding:0 14px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
 @media(max-width:420px){#ads{grid-template-columns:1fr}}
 .ad{background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.07);display:flex;flex-direction:column;position:relative}
+.ad.is-sold{opacity:.78}
 .ad img{width:100%;height:148px;object-fit:cover;background:#eee}
 .photo-count-badge{position:absolute;top:8px;left:8px;background:rgba(17,24,39,.78);color:#fff;padding:3px 8px;border-radius:999px;font-size:11px;font-weight:700}
 .status-badge{position:absolute;top:8px;right:8px;padding:4px 9px;border-radius:999px;font-size:11px;font-weight:800;color:#fff;background:#15803d}
@@ -105,6 +109,7 @@ h2.sec{padding:14px;text-align:center;font-size:24px}
 .ad .in{padding:12px;text-align:center;display:flex;flex-direction:column;flex:1}
 .ad .price{color:#15803d;font-weight:900;margin:6px 0}
 .ad .meta{font-size:12px;color:#666}
+.ad .time-meta{font-size:11px;color:#888;margin-top:3px}
 .ad .submeta{font-size:11.5px;color:#4b5563;margin-top:4px;font-weight:700}
 .ad .row{display:flex;gap:6px;margin-top:auto;padding-top:10px}
 .ad .row button,.ad .row a{flex:1;padding:9px 6px;border-radius:10px;border:0;font-weight:800;cursor:pointer;font-size:13px;text-decoration:none;text-align:center;display:block}
@@ -112,6 +117,8 @@ h2.sec{padding:14px;text-align:center;font-size:24px}
 .ad .manage-row button{flex:1;padding:8px 6px;border-radius:10px;border:0;font-weight:800;cursor:pointer;font-size:12.5px}
 .view{background:#111;color:#fff}
 .wa{background:#22c55e;color:#fff}
+.load-more-wrap{padding:12px 14px 4px;text-align:center}
+.load-more-wrap .btn{max-width:320px;margin:0 auto}
 form{background:#fff;margin:14px;border-radius:16px;padding:16px;box-shadow:0 2px 10px rgba(0,0,0,.05)}
 form h3{margin-bottom:12px;text-align:center}
 form.highlight{outline:3px solid #facc15}
@@ -169,7 +176,6 @@ footer{padding:12px 16px 6px}
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-storage-compat.js"></script>
 </head>
 <body>
 <header>
@@ -177,6 +183,11 @@ footer{padding:12px 16px 6px}
 <p>بيع واشتري مواشي • أعلاف • أدوية بيطرية</p>
 <div class="badges"><span>✅ النشر مجاني</span><span>💰 عمولة 1% بعد البيع</span><span>⚡ تواصل مباشر</span></div>
 </header>
+
+<div class="install-banner" id="installBanner">
+  <span>📲 ثبّت تطبيق سوقنا على هاتفك للوصول السريع</span>
+  <button type="button" id="installAppBtn">تثبيت الآن</button>
+</div>
 
 <div class="stats-bar">
   <div class="stat-box"><small>📦 عدد المعروض</small><b id="adsCount">0</b></div>
@@ -221,6 +232,9 @@ footer{padding:12px 16px 6px}
 </div>
 <div id="ads"></div>
 <div id="noAds" style="text-align:center;color:#777;padding:14px">لسه مافي إعلانات، كن أول واحد يعرض 👆</div>
+<div class="load-more-wrap" id="loadMoreWrap" style="display:none">
+  <button type="button" class="btn gray" id="loadMoreBtn">⬇️ عرض المزيد من الإعلانات</button>
+</div>
 
 <form id="sellForm">
 <h3>بيع إعلانك - مجاناً</h3>
@@ -281,12 +295,14 @@ footer{padding:12px 16px 6px}
       <h3 id="mTitle"></h3>
       <div class="price" id="mPrice"></div>
       <p id="mMeta"></p>
+      <p id="mTime" style="font-size:12px;color:#777;margin-top:3px"></p>
       <p id="mExtra" style="margin:6px 0;color:#15803d;font-weight:700;font-size:13px"></p>
       <p id="mDesc" style="margin:8px 0;color:#444"></p>
       <a class="btn green2" id="mWA" href="https://api.whatsapp.com/send?phone=249914212487" target="_blank" rel="noopener noreferrer">واتساب البائع 💬</a>
       <a class="btn blue" id="mCall" href="tel:+249914212487">📞 اتصال مباشر بالبائع</a>
       <button type="button" class="btn share-btn" id="shareAdBtn">📤 مشاركة الإعلان في واتساب</button>
       <button type="button" class="btn gray" id="copyPhoneBtn">📋 نسخ رقم البائع</button>
+      <a class="btn gray" id="reportAdBtn" href="#" target="_blank" rel="noopener noreferrer">🚩 إبلاغ عن مخالفة</a>
       <button type="button" class="btn black" id="closeModalBtn">إغلاق</button>
       <p class="safety-note">تنبيه: عاين الحلال أو السلعة وتأكد من شروط التوصيل والدفع قبل التحويل. يُفضّل إبلاغ الإدارة لتحديث الحالة إلى «مباع» بعد البيع.</p>
     </div>
@@ -373,7 +389,9 @@ const UPLOAD_TIMEOUT_MS = 45000;
 const SAVE_TIMEOUT_MS = 15000;
 const POST_COOLDOWN_MS = 45000;
 const PENDING_CLICKS_KEY = "souqna_pending_clicks";
-const SW_VERSION = "20261222";
+const SW_VERSION = "20261223";
+const PAGE_SIZE = 30;
+const SOLD_HIDE_MS = 7 * 24 * 60 * 60 * 1000;
 
 const firebaseConfig = {
   apiKey: "AIzaSyAV6X853x5a6OhlYbG0TT3m1PujIRn0sx0",
@@ -385,15 +403,14 @@ const firebaseConfig = {
   measurementId: "G-GXVXFE4VSY"
 };
 
-let auth = null, db = null, storage = null, adminUser = null, visitsListenerStarted = false, visitCountedInSession = false;
-let deepLinkHandled = false;
+let auth = null, db = null, adminUser = null, visitsListenerStarted = false, visitCountedInSession = false;
+let deepLinkHandled = false, adsLimit = PAGE_SIZE, adsUnsubscribe = null, deferredInstallPrompt = null;
 
 try {
   if (typeof firebase !== "undefined") {
     if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
     if (firebase.auth) auth = firebase.auth();
     db = firebase.firestore();
-    if (firebase.storage) storage = firebase.storage();
   }
 } catch (e) { console.error("Firebase init error:", e); }
 
@@ -447,6 +464,18 @@ function buildShareUrl(adId) {
   return SITE_URL + "?ad=" + encodeURIComponent(String(adId).trim());
 }
 
+function applyUrlQueryParams() {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const q = params.get("q");
+    if (q && !searchQuery) {
+      searchQuery = q.trim();
+      const input = document.getElementById("searchInput");
+      if (input) input.value = searchQuery;
+    }
+  } catch (e) {}
+}
+
 function checkDeepLinkAd() {
   if (deepLinkHandled || !ads.length) return;
   try {
@@ -475,6 +504,20 @@ function cleanIntPrice(val) {
 function formatPrice(priceStr) {
   const num = cleanIntPrice(priceStr);
   return num ? num.toLocaleString("en-US") : String(priceStr || "").trim();
+}
+
+function formatRelativeTime(ms) {
+  if (!ms || !Number.isFinite(ms)) return "";
+  const diffSec = Math.max(0, Math.floor((Date.now() - ms) / 1000));
+  if (diffSec < 60) return "الآن";
+  const diffMin = Math.floor(diffSec / 60);
+  if (diffMin < 60) return `منذ ${diffMin} دقيقة`;
+  const diffHr = Math.floor(diffMin / 60);
+  if (diffHr < 24) return `منذ ${diffHr} ساعة`;
+  const diffDay = Math.floor(diffHr / 24);
+  if (diffDay === 1) return "أمس";
+  if (diffDay < 30) return `منذ ${diffDay} يوم`;
+  return new Date(ms).toLocaleDateString("ar-SD");
 }
 
 function updatePriceHint() {
@@ -521,12 +564,19 @@ function norm(a) {
   };
 }
 
-function sortAdsDesc(list) { return list.slice().sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0)); }
+function sortAdsForDisplay(list) {
+  return list.slice().sort((a, b) => {
+    const aSold = a.status === "sold" ? 1 : 0;
+    const bSold = b.status === "sold" ? 1 : 0;
+    if (aSold !== bSold) return aSold - bSold;
+    return (b.createdAtMs || 0) - (a.createdAtMs || 0);
+  });
+}
 
 function loadLocal() {
   try {
     const raw = JSON.parse(localStorage.getItem("souqna_ads") || "[]");
-    ads = sortAdsDesc(raw.filter(a => a && !a.demo && (a.title || a.name)).map(norm).filter(Boolean));
+    ads = sortAdsForDisplay(raw.filter(a => a && !a.demo && (a.title || a.name)).map(norm).filter(Boolean));
   } catch (e) { ads = []; }
   try {
     const savedVisits = Number(localStorage.getItem("souqna_visits") || "0");
@@ -608,6 +658,11 @@ function normPhone(num) {
   return "249" + s;
 }
 
+function isValidSudanPhone(num) {
+  const p = normPhone(num);
+  return /^249[19]\d{8}$/.test(p);
+}
+
 function calcCommission(priceStr) {
   const num = cleanIntPrice(priceStr);
   return num > 0 ? Math.round(num * COMMISSION_RATE) : 0;
@@ -649,32 +704,21 @@ function shareCurrentAd() {
 async function uploadSingleAdImage(dataUrl) {
   if (!dataUrl) return { url: "", uploadedToStorage: false, error: "" };
   if (isSecureImgUrl(dataUrl)) return { url: dataUrl, uploadedToStorage: true, error: "" };
-  if (!IMGBB_API_KEY) {
-    return { url: "", uploadedToStorage: false, error: "missing_imgbb_key" };
-  }
+  if (!IMGBB_API_KEY) return { url: "", uploadedToStorage: false, error: "missing_imgbb_key" };
   try {
     const base64 = String(dataUrl).split(",")[1];
     if (!base64) return { url: "", uploadedToStorage: false, error: "invalid_image_data" };
-
     const formData = new FormData();
     formData.append("image", base64);
-
     const res = await withTimeout(
-      fetch(`https://api.imgbb.com/1/upload?key=${encodeURIComponent(IMGBB_API_KEY)}`, {
-        method: "POST",
-        body: formData
-      }),
-      UPLOAD_TIMEOUT_MS,
-      "upload_timeout"
+      fetch(`https://api.imgbb.com/1/upload?key=${encodeURIComponent(IMGBB_API_KEY)}`, { method: "POST", body: formData }),
+      UPLOAD_TIMEOUT_MS, "upload_timeout"
     );
     const json = await res.json().catch(() => null);
     const imgUrl = json?.data?.display_url || json?.data?.url || "";
-    if (json && json.success && isSecureImgUrl(imgUrl)) {
-      return { url: imgUrl, uploadedToStorage: true, error: "" };
-    }
+    if (json && json.success && isSecureImgUrl(imgUrl)) return { url: imgUrl, uploadedToStorage: true, error: "" };
     return { url: "", uploadedToStorage: false, error: json?.error?.message || "imgbb_upload_failed" };
   } catch (err) {
-    console.error("ImgBB upload error:", err);
     return { url: "", uploadedToStorage: false, error: err?.code || err?.message || "network_error" };
   }
 }
@@ -684,14 +728,10 @@ async function uploadAdImages(imgs) {
   if (!list.length) return { urls: [], failedCount: 0, lastError: "" };
   const results = await Promise.all(list.map(img => uploadSingleAdImage(img)));
   const urls = [];
-  let failedCount = 0;
-  let lastError = "";
+  let failedCount = 0, lastError = "";
   for (const res of results) {
     if (res.uploadedToStorage && isSecureImgUrl(res.url)) urls.push(res.url);
-    else {
-      failedCount++;
-      lastError = res.error || "imgbb_upload_failed";
-    }
+    else { failedCount++; lastError = res.error || "imgbb_upload_failed"; }
   }
   return { urls, failedCount, lastError };
 }
@@ -712,11 +752,7 @@ async function flushPendingClicks() {
     const remaining = [];
     for (const item of list) {
       if (!item || !["whatsapp", "call", "buy_click"].includes(item.contactType)) continue;
-      try {
-        await db.collection("contact_logs").add(item);
-      } catch (e) {
-        remaining.push(item);
-      }
+      try { await db.collection("contact_logs").add(item); } catch (e) { remaining.push(item); }
     }
     localStorage.setItem(PENDING_CLICKS_KEY, JSON.stringify(remaining));
   } catch (e) {}
@@ -728,7 +764,6 @@ function isBuyContactType(contactType) {
 
 function trackContactClick(ad, contactType = "whatsapp", source = "card") {
   if (!isBuyContactType(contactType)) return;
-
   const nowMs = Date.now();
   const adId = ad && ad.id ? String(ad.id) : "";
   const dedupeKey = `${contactType}:${source}:${adId}`;
@@ -742,33 +777,14 @@ function trackContactClick(ad, contactType = "whatsapp", source = "card") {
   const city = ad && ad.city ? String(ad.city) : "";
   const category = ad && ad.type ? String(ad.type) : "غير محدد";
 
-  sendAnalyticsEvent(contactType, {
-    listing_id: adId || adTitle,
-    category,
-    source
-  });
-
+  sendAnalyticsEvent(contactType, { listing_id: adId || adTitle, category, source });
   if (!db) return;
 
-  const logDoc = {
-    adId: adId || "غير محدد",
-    adTitle,
-    sellerPhone,
-    price,
-    city,
-    contactType,
-    source,
-    clickedAtMs: nowMs,
-    status: "pending"
-  };
-
+  const logDoc = { adId: adId || "غير محدد", adTitle, sellerPhone, price, city, contactType, source, clickedAtMs: nowMs, status: "pending" };
   db.collection("contact_logs").add(logDoc).catch(() => queuePendingClick(logDoc));
 
   if (firebase.firestore?.FieldValue) {
-    db.collection("stats").doc("clicks").set({
-      buyCount: firebase.firestore.FieldValue.increment(1),
-      updatedAtMs: nowMs
-    }, { merge: true }).catch(() => {});
+    db.collection("stats").doc("clicks").set({ buyCount: firebase.firestore.FieldValue.increment(1), updatedAtMs: nowMs }, { merge: true }).catch(() => {});
   }
 }
 
@@ -776,7 +792,6 @@ function compressImage(file, maxW, quality, callback) {
   const isImage = file && ((file.type && file.type.startsWith("image/")) || /\.(jpe?g|png|webp|gif|heic|heif)$/i.test(file.name || ""));
   if (!isImage) { showToast("يرجى اختيار ملف صورة صالح"); callback(null); return; }
   if (file.size > MAX_FILE_BYTES) { showToast("حجم الصورة كبير جداً (الحد الأقصى 8 ميجا)"); callback(null); return; }
-
   const r = new FileReader();
   r.onerror = () => { showToast("تعذر قراءة الصورة"); callback(null); };
   r.onload = () => {
@@ -790,15 +805,12 @@ function compressImage(file, maxW, quality, callback) {
         c.width = Math.max(1, Math.round((im.width || w) * sc));
         c.height = Math.max(1, Math.round((im.height || w) * sc));
         const ctx = c.getContext("2d");
-        ctx.fillStyle = "#ffffff";
-        ctx.fillRect(0, 0, c.width, c.height);
+        ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, c.width, c.height);
         ctx.drawImage(im, 0, 0, c.width, c.height);
         return c.toDataURL("image/jpeg", q);
       }
       let dataUrl = encode(), tries = 0;
-      while (dataUrl.length > 820000 && tries < 6) {
-        tries++; q = Math.max(0.32, q - 0.1); w = Math.round(w * 0.78); dataUrl = encode();
-      }
+      while (dataUrl.length > 820000 && tries < 6) { tries++; q = Math.max(0.32, q - 0.1); w = Math.round(w * 0.78); dataUrl = encode(); }
       if (dataUrl.length > 950000) { showToast("الصورة كبيرة جداً بعد الضغط، جرّب صورة أصغر"); callback(null); return; }
       callback(dataUrl);
     };
@@ -900,57 +912,34 @@ function openConfirmDelete(ad) {
 }
 
 function closeConfirmDelete() { pendingDeleteId = ""; document.getElementById("confirmModal").style.display = "none"; }
+
 function stopLogsListeners() {
   if (typeof logsUnsubscribe === "function") { logsUnsubscribe(); logsUnsubscribe = null; }
   if (typeof clicksStatsUnsubscribe === "function") { clicksStatsUnsubscribe(); clicksStatsUnsubscribe = null; }
 }
+
 function closeLogsModal() { stopLogsListeners(); document.getElementById("logsModal").style.display = "none"; }
 
 function renderAdminLogs() {
-  const listEl = document.getElementById("logsList"),
-    countEl = document.getElementById("totalLogsCount"),
-    commEl = document.getElementById("expectedCommissionTotal"),
-    noteEl = document.getElementById("logsNote");
-
+  const listEl = document.getElementById("logsList"), countEl = document.getElementById("totalLogsCount"),
+    commEl = document.getElementById("expectedCommissionTotal"), noteEl = document.getElementById("logsNote");
   const buyLogs = adminLogsCache.filter(x => x && isBuyContactType(x.contactType));
-  const statsObj = (totalClicksStats && typeof totalClicksStats === "object") ? totalClicksStats : null;
-  const statsBuy = statsObj && typeof statsObj.buyCount === "number" ? statsObj.buyCount : 0;
-
-  const effectiveBuy = Math.max(statsBuy, buyLogs.length);
-  countEl.textContent = effectiveBuy.toLocaleString("en-US");
-
-  if (noteEl) {
-    if (statsBuy !== buyLogs.length) {
-      noteEl.textContent = `السجلات الظاهرة: ${buyLogs.length.toLocaleString("en-US")} • عدّاد Firestore (buyCount): ${statsBuy.toLocaleString("en-US")}`;
-    } else {
-      noteEl.textContent = "";
-    }
-  }
+  const statsBuy = (totalClicksStats && typeof totalClicksStats.buyCount === "number") ? totalClicksStats.buyCount : 0;
+  countEl.textContent = Math.max(statsBuy, buyLogs.length).toLocaleString("en-US");
+  if (noteEl) noteEl.textContent = statsBuy !== buyLogs.length ? `السجلات الظاهرة: ${buyLogs.length.toLocaleString("en-US")} • عدّاد Firestore: ${statsBuy.toLocaleString("en-US")}` : "";
 
   let soldCommissionSum = 0;
-  buyLogs.forEach(item => {
-    if (["sold_pending_commission", "sold_paid"].includes(item.status)) {
-      soldCommissionSum += calcCommission(item.price);
-    }
-  });
+  buyLogs.forEach(item => { if (["sold_pending_commission", "sold_paid"].includes(item.status)) soldCommissionSum += calcCommission(item.price); });
   commEl.textContent = soldCommissionSum.toLocaleString("en-US") + " جنيه";
 
-  if (!buyLogs.length) {
-    listEl.innerHTML = '<p style="color:#666;font-size:13px">لا توجد نقرات شراء مسجلة حتى الآن.</p>';
-    return;
-  }
-
+  if (!buyLogs.length) { listEl.innerHTML = '<p style="color:#666;font-size:13px">لا توجد نقرات شراء مسجلة حتى الآن.</p>'; return; }
   listEl.innerHTML = "";
   buyLogs.forEach(item => {
-    const commVal = calcCommission(item.price),
-      dt = item.clickedAtMs ? new Date(item.clickedAtMs).toLocaleString("ar-SD") : "";
-
+    const commVal = calcCommission(item.price), dt = item.clickedAtMs ? new Date(item.clickedAtMs).toLocaleString("ar-SD") : "";
     const div = document.createElement("div"); div.className = "log-item";
     const titleB = document.createElement("b"); titleB.textContent = `🛒 ${item.adTitle || "إعلان"}`;
     const metaDiv = document.createElement("div"); metaDiv.className = "log-meta";
-    metaDiv.textContent = `📞 البائع: ${item.sellerPhone || "-"}`
-      + (item.price ? ` • 💰 السعر: ${formatPrice(item.price)} جنيه (عمولة 1%: ${commVal.toLocaleString("en-US")} جنيه)` : "")
-      + (dt ? `\n🕒 ${dt}` : "");
+    metaDiv.textContent = `📞 البائع: ${item.sellerPhone || "-"}` + (item.price ? ` • 💰 السعر: ${formatPrice(item.price)} جنيه (عمولة 1%: ${commVal.toLocaleString("en-US")} جنيه)` : "") + (dt ? `\n🕒 ${dt}` : "");
     const sel = document.createElement("select");
     [
       { v: "pending", t: "⏳ بانتظار المتابعة" },
@@ -975,22 +964,14 @@ function renderAdminLogs() {
 
 function openAdminLogsModal() {
   if (!adminUser) { requireAdminAuth("متابعة العمولات", openAdminLogsModal); return; }
-  stopLogsListeners();
-  totalClicksStats = null;
+  stopLogsListeners(); totalClicksStats = null;
   document.getElementById("logsModal").style.display = "flex";
   const listEl = document.getElementById("logsList");
   listEl.innerHTML = '<p style="color:#666;font-size:13px">جارٍ تحميل السجلات...</p>';
   if (!db) { adminLogsCache = []; renderAdminLogs(); return; }
-
-  clicksStatsUnsubscribe = db.collection("stats").doc("clicks").onSnapshot(doc => {
-    totalClicksStats = doc.exists ? doc.data() : null;
-    renderAdminLogs();
-  }, () => {});
-
+  clicksStatsUnsubscribe = db.collection("stats").doc("clicks").onSnapshot(doc => { totalClicksStats = doc.exists ? doc.data() : null; renderAdminLogs(); }, () => {});
   logsUnsubscribe = db.collection("contact_logs").orderBy("clickedAtMs", "desc").limit(500).onSnapshot(snap => {
-    adminLogsCache = [];
-    snap.forEach(doc => adminLogsCache.push({ id: doc.id, ...doc.data() }));
-    renderAdminLogs();
+    adminLogsCache = []; snap.forEach(doc => adminLogsCache.push({ id: doc.id, ...doc.data() })); renderAdminLogs();
   }, () => { listEl.innerHTML = '<p style="color:#dc2626;font-size:13px">تعذر جلب السجلات.</p>'; });
 }
 
@@ -1059,6 +1040,7 @@ function viewAd(ad) {
   document.getElementById("mTitle").innerText = ad.title;
   document.getElementById("mPrice").innerText = `${formatPrice(ad.price)} جنيه • ${st.label}`;
   document.getElementById("mMeta").innerText = `${ad.city || ""} • ${ad.type || ""}`;
+  document.getElementById("mTime").innerText = formatRelativeTime(ad.createdAtMs);
   const extraParts = [];
   if (ad.qty) extraParts.push("الكمية: " + ad.qty);
   if (ad.condition) extraParts.push("الحالة: " + ad.condition);
@@ -1067,6 +1049,8 @@ function viewAd(ad) {
   document.getElementById("mWA").href = buildSellerWhatsAppUrl(ad);
   const wnum = normPhone(ad.phone);
   document.getElementById("mCall").href = wnum ? `tel:+${wnum}` : `tel:+${ADMIN_PHONE}`;
+  const reportMsg = `سلام عليكم، بلاغ عن إعلان في سوقنا:\nالعنوان: ${ad.title}\nالرابط: ${buildShareUrl(ad.id)}`;
+  document.getElementById("reportAdBtn").href = `https://api.whatsapp.com/send?phone=${ADMIN_PHONE}&text=${encodeURIComponent(reportMsg)}`;
   document.getElementById("copyPhoneBtn").textContent = "📋 نسخ رقم البائع";
   document.getElementById("modal").style.display = "flex";
 }
@@ -1119,7 +1103,7 @@ async function saveEditedAd() {
   const condition = document.getElementById("eCondition").value.trim();
   const desc = document.getElementById("eDesc").value.trim();
   if (!title || !priceNum || !phone) { showToast("اكتب العنوان والسعر الصحيح ورقم الواتساب"); return; }
-  if (String(phone).replace(/\D/g, "").length < 9) { showToast("رقم الواتساب ناقص"); return; }
+  if (!isValidSudanPhone(phone)) { showToast("أدخل رقم واتساب سوداني صحيح (مثال: 0912345678)"); return; }
 
   const btn = document.getElementById("saveEditBtn"), cancelBtn = document.getElementById("cancelEditBtn");
   isSavingEdit = true; btn.disabled = true; if (cancelBtn) cancelBtn.disabled = true;
@@ -1170,22 +1154,30 @@ function matchesFilter(adType, filterVal) {
 
 function render() {
   const box = document.getElementById("ads");
-  const sorted = sortAdsDesc(ads);
+  const nowMs = Date.now();
+  const visiblePool = ads.filter(a => {
+    if (adminUser) return true;
+    if (a.status === "sold" && a.createdAtMs && (nowMs - a.createdAtMs) > SOLD_HIDE_MS) return false;
+    return true;
+  });
+  const sorted = sortAdsForDisplay(visiblePool);
   setAdsCountDisplay(sorted.length);
   updatePendingBar();
+
   const q = normalizeArabicSearch(searchQuery.trim());
   const list = sorted.filter(a => {
     if (!matchesFilter(a.type, curFilter)) return false;
     if (!q) return true;
     return normalizeArabicSearch([a.title, a.city, a.type, a.qty, a.condition, a.desc].join(" ")).includes(q);
   });
+
   const no = document.getElementById("noAds");
   no.style.display = list.length ? "none" : "block";
   no.innerText = list.length ? "" : (q ? `مافي نتائج مطابقة لـ «${searchQuery.trim()}»` : (curFilter === "الكل" ? "لسه مافي إعلانات، كن أول واحد يعرض 👆" : `مافي إعلانات في قسم ${curFilter} لسه`));
 
   const frag = document.createDocumentFragment();
   list.forEach(a => {
-    const d = document.createElement("div"); d.className = "ad";
+    const d = document.createElement("div"); d.className = "ad" + (a.status === "sold" ? " is-sold" : "");
     const st = getStatusMeta(a.status);
     const badge = document.createElement("span"); badge.className = "status-badge " + st.cls; badge.textContent = st.label;
     const photoCount = Math.min(MAX_PHOTOS, (a.imgs && a.imgs.length) ? a.imgs.length : (a.img ? 1 : 0));
@@ -1198,6 +1190,8 @@ function render() {
     const b = document.createElement("b"); b.textContent = a.title;
     const pr = document.createElement("div"); pr.className = "price"; pr.textContent = formatPrice(a.price) + " جنيه";
     const mt = document.createElement("div"); mt.className = "meta"; mt.textContent = `${a.city || ""} • ${a.type || ""}`;
+    const relTime = formatRelativeTime(a.createdAtMs);
+    const tm = document.createElement("div"); tm.className = "time-meta"; tm.textContent = relTime;
     const innSub = document.createElement("div"); innSub.className = "submeta";
     const subParts = [a.qty, a.condition].filter(Boolean); innSub.textContent = subParts.join(" • ");
 
@@ -1208,6 +1202,7 @@ function render() {
     row.appendChild(bv); row.appendChild(bw);
 
     inn.appendChild(b); inn.appendChild(pr); inn.appendChild(mt);
+    if (relTime) inn.appendChild(tm);
     if (subParts.length) inn.appendChild(innSub);
     inn.appendChild(row);
 
@@ -1222,6 +1217,11 @@ function render() {
     frag.appendChild(d);
   });
   box.replaceChildren(frag);
+
+  const loadMoreWrap = document.getElementById("loadMoreWrap");
+  if (loadMoreWrap) {
+    loadMoreWrap.style.display = (db && ads.filter(x => !x.isLocalOnly).length >= adsLimit) ? "block" : "none";
+  }
 }
 
 function scheduleRender() { clearTimeout(renderTimer); renderTimer = setTimeout(render, 80); }
@@ -1250,7 +1250,6 @@ function getCooldownRemainingSec() {
 async function publishAd() {
   const btn = document.getElementById("publishBtn");
   if (btn.disabled) return;
-
   const remSec = getCooldownRemainingSec();
   if (remSec > 0) { showToast(`انتظر ${remSec} ثانية قبل نشر إعلان آخر`); return; }
 
@@ -1266,7 +1265,7 @@ async function publishAd() {
   const desc = document.getElementById("fDesc").value.trim();
 
   if (!title || !priceNum || !phone) { showToast("اكتب العنوان والسعر الصحيح ورقم الواتساب"); return; }
-  if (String(phone).replace(/\D/g, "").length < 9) { showToast("رقم الواتساب ناقص"); return; }
+  if (!isValidSudanPhone(phone)) { showToast("أدخل رقم واتساب سوداني صحيح (مثال: 0912345678)"); return; }
 
   btn.disabled = true;
   btn.textContent = currentImgs.length ? "جارٍ رفع الصور..." : "جارٍ النشر...";
@@ -1318,23 +1317,15 @@ function trackAndListenVisits(isAdmin) {
   if (!db) return;
   const visitRef = db.collection("stats").doc("visits");
 
-  // قراءة فورية مرة واحدة لضمان ظهور الرقم فوراً حتى لو تأخر onSnapshot
   visitRef.get().then(doc => {
-    if (doc.exists && typeof doc.data().count === "number") {
-      setVisitsDisplay(Math.floor(doc.data().count));
-    }
+    if (doc.exists && typeof doc.data().count === "number") setVisitsDisplay(Math.floor(doc.data().count));
   }).catch(() => {});
 
   if (!visitsListenerStarted) {
     visitsListenerStarted = true;
-    visitRef.onSnapshot(
-      doc => {
-        if (doc.exists && typeof doc.data().count === "number") {
-          setVisitsDisplay(Math.floor(doc.data().count));
-        }
-      },
-      () => {}
-    );
+    visitRef.onSnapshot(doc => {
+      if (doc.exists && typeof doc.data().count === "number") setVisitsDisplay(Math.floor(doc.data().count));
+    }, () => {});
   }
 
   if (isAdmin || visitCountedInSession) return;
@@ -1343,12 +1334,23 @@ function trackAndListenVisits(isAdmin) {
   if (!countedInSession && firebase.firestore?.FieldValue) {
     visitCountedInSession = true;
     visitRef.set({ count: firebase.firestore.FieldValue.increment(1), updatedAtMs: Date.now() }, { merge: true })
-      .then(() => {
-        try { sessionStorage.setItem("souqna_visit_counted", "1"); } catch (e) {}
-        setVisitsDisplay(visits + 1);
-      })
+      .then(() => { try { sessionStorage.setItem("souqna_visit_counted", "1"); } catch (e) {} })
       .catch(() => { visitCountedInSession = false; });
   }
+}
+
+function subscribeAds() {
+  if (!db) return;
+  if (typeof adsUnsubscribe === "function") adsUnsubscribe();
+  adsUnsubscribe = db.collection("ads").orderBy("createdAtMs", "desc").limit(adsLimit).onSnapshot(snap => {
+    const fromDb = [];
+    snap.forEach(doc => { const d = norm({ id: doc.id, ...doc.data() }); if (d) fromDb.push(d); });
+    const pendingLocal = ads.filter(a => a.isLocalOnly && String(a.id).startsWith("local_"));
+    ads = sortAdsForDisplay([...fromDb, ...pendingLocal]);
+    saveLocal();
+    checkDeepLinkAd();
+    scheduleRender();
+  }, () => scheduleRender());
 }
 
 const bind = (id, fn) => document.getElementById(id)?.addEventListener("click", fn);
@@ -1377,6 +1379,14 @@ bind("confirmNoBtn", closeConfirmDelete);
 bind("editImgBtn", () => document.getElementById("editImgInput").click());
 bind("saveEditBtn", saveEditedAd);
 bind("cancelEditBtn", closeEditModal);
+bind("loadMoreBtn", () => { adsLimit += PAGE_SIZE; subscribeAds(); });
+bind("installAppBtn", async () => {
+  if (!deferredInstallPrompt) return;
+  deferredInstallPrompt.prompt();
+  await deferredInstallPrompt.userChoice.catch(() => {});
+  deferredInstallPrompt = null;
+  document.getElementById("installBanner")?.classList.remove("show");
+});
 
 document.getElementById("fPrice")?.addEventListener("input", updatePriceHint);
 document.getElementById("searchInput")?.addEventListener("input", e => { searchQuery = e.target.value || ""; render(); });
@@ -1384,10 +1394,14 @@ document.getElementById("mWA")?.addEventListener("click", () => { if (currentMod
 document.getElementById("mCall")?.addEventListener("click", () => { if (currentModalAd) trackContactClick(currentModalAd, "call", "modal"); });
 document.getElementById("authPassword")?.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); submitAdminAuth(); } });
 
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  document.getElementById("installBanner")?.classList.add("show");
+});
+
 document.addEventListener("keydown", e => {
-  if (e.key === "Escape") {
-    closeModal(); closeAuthModal(); closeConfirmDelete(); closeLogsModal(); closeEditModal();
-  }
+  if (e.key === "Escape") { closeModal(); closeAuthModal(); closeConfirmDelete(); closeLogsModal(); closeEditModal(); }
 });
 
 window.addEventListener("pagehide", stopLogsListeners);
@@ -1423,10 +1437,12 @@ document.getElementById("imgInput")?.addEventListener("change", function () { ha
 document.getElementById("editImgInput")?.addEventListener("change", function () { handleMultiPhotoInput(this, editingImgs, "editPreviewGrid", refreshEditPreviewGrid); });
 
 loadLocal();
+applyUrlQueryParams();
 render();
 checkDeepLinkAd();
 flushPendingClicks();
 trackAndListenVisits(false);
+subscribeAds();
 
 if (auth) {
   auth.onAuthStateChanged(async (user) => {
@@ -1441,18 +1457,6 @@ if (auth) {
     adminUser = user; updateAdminAuthUI(); flushPendingClicks(); trackAndListenVisits(true);
   });
 } else { trackAndListenVisits(false); }
-
-if (db) {
-  db.collection("ads").orderBy("createdAtMs", "desc").onSnapshot(snap => {
-    const fromDb = [];
-    snap.forEach(doc => { const d = norm({ id: doc.id, ...doc.data() }); if (d) fromDb.push(d); });
-    const pendingLocal = ads.filter(a => a.isLocalOnly && String(a.id).startsWith("local_"));
-    ads = sortAdsDesc([...fromDb, ...pendingLocal]);
-    saveLocal();
-    checkDeepLinkAd();
-    scheduleRender();
-  }, () => scheduleRender());
-}
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
