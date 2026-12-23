@@ -1,0 +1,57 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.active == true;
+    }
+
+    function isValidUrlList(imgs) {
+      return imgs is list && imgs.size() <= 2;
+    }
+
+    match /admins/{uid} {
+      allow read: if isSignedIn() && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    match /ads/{adId} {
+      allow read: if true;
+
+      allow create: if request.resource.data.keys().hasAll([
+          'title', 'price', 'city', 'phone', 'type', 'status', 'createdAtMs'
+        ])
+        && request.resource.data.title is string
+        && request.resource.data.title.size() >= 2
+        && request.resource.data.title.size() <= 90
+        && request.resource.data.price is string
+        && request.resource.data.phone is string
+        && request.resource.data.phone.size() >= 9
+        && request.resource.data.phone.size() <= 20
+        && request.resource.data.status in ['available', 'reserved', 'sold']
+        && request.resource.data.createdAtMs is number
+        && (!('imgs' in request.resource.data) || isValidUrlList(request.resource.data.imgs));
+
+      allow update, delete: if isAdmin();
+    }
+
+    match /contact_logs/{logId} {
+      allow create: if request.resource.data.contactType in ['whatsapp', 'call', 'buy_click']
+        && request.resource.data.clickedAtMs is number
+        && request.resource.data.status == 'pending';
+      allow read, update, delete: if isAdmin();
+    }
+
+    match /stats/{docId} {
+      allow read: if docId == 'visits' || isAdmin();
+      allow create, update: if docId in ['visits', 'clicks']
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['count', 'buyCount', 'updatedAtMs']);
+      allow delete: if false;
+    }
+  }
+}

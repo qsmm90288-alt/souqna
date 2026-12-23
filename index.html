@@ -1570,6 +1570,9 @@ window.addEventListener("beforeunload", stopLogsListeners);
     if (e.target === e.currentTarget) {
       if (id === "editModal") closeEditModal();
       else if (id === "logsModal") closeLogsModal();
+      else if (id === "authModal") closeAuthModal();
+      else if (id === "confirmModal") closeConfirmDelete();
+      else if (id === "modal") closeModal();
       else el.style.display = "none";
     }
   });
