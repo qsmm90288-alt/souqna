@@ -111,6 +111,9 @@ h2.sec{padding:14px;text-align:center;font-size:24px}
 .ad .meta{font-size:12px;color:#666}
 .ad .time-meta{font-size:11px;color:#888;margin-top:3px}
 .ad .submeta{font-size:11.5px;color:#4b5563;margin-top:4px;font-weight:700}
+.tags-wrap{display:flex;gap:4px;justify-content:center;flex-wrap:wrap;margin-top:6px}
+.verified-badge{display:inline-flex;align-items:center;gap:3px;background:#dcfce7;color:#166534;border:1px solid #86efac;padding:2px 7px;border-radius:999px;font-size:11px;font-weight:800}
+.negotiable-tag{display:inline-block;background:#fef9c3;color:#854d0e;padding:2px 7px;border-radius:999px;font-size:11px;font-weight:800}
 .ad .row{display:flex;gap:6px;margin-top:auto;padding-top:10px}
 .ad .row button,.ad .row a{flex:1;padding:9px 6px;border-radius:10px;border:0;font-weight:800;cursor:pointer;font-size:13px;text-decoration:none;text-align:center;display:block}
 .ad .manage-row{display:flex;gap:6px;margin-top:6px}
@@ -261,12 +264,22 @@ footer{padding:12px 16px 6px}
 </div>
 <input id="fType" maxlength="30" placeholder="اكتب النوع هنا..." style="display:none">
 
-<button type="button" class="extra-toggle" id="toggleExtraBtn">➕ تفاصيل إضافية (الحالة، الكمية، الغرض)</button>
+<button type="button" class="extra-toggle" id="toggleExtraBtn">➕ تفاصيل إضافية (الحالة، الكمية، التفاوض، الدفع)</button>
 <div id="extraPanel" class="extra-panel">
   <select id="fStatus">
     <option value="available">🟢 متاح للبيع</option>
     <option value="reserved">🟡 محجوز مؤقتاً</option>
     <option value="sold">🔴 تم البيع</option>
+  </select>
+  <select id="fPriceMode">
+    <option value="negotiable">💬 قابل للتفاوض</option>
+    <option value="final">🔒 سعر نهائي</option>
+  </select>
+  <select id="fPayment">
+    <option value="">طريقة الدفع المفضلة (اختياري)</option>
+    <option value="بنكك">بنكك</option>
+    <option value="أوكاش / فوري">أوكاش / فوري</option>
+    <option value="كاش عند المعاينة">كاش عند المعاينة</option>
   </select>
   <input id="fQty" maxlength="40" placeholder="العدد أو الكمية - مثال: 4 راس أو 20 جوال">
   <input id="fCondition" maxlength="50" placeholder="الحالة/الغرض - مثال: أضاحي، تسمين، إنتاج">
@@ -294,6 +307,7 @@ footer{padding:12px 16px 6px}
     <div class="p">
       <h3 id="mTitle"></h3>
       <div class="price" id="mPrice"></div>
+      <div class="tags-wrap" id="mTags"></div>
       <p id="mMeta"></p>
       <p id="mTime" style="font-size:12px;color:#777;margin-top:3px"></p>
       <p id="mExtra" style="margin:6px 0;color:#15803d;font-weight:700;font-size:13px"></p>
@@ -348,6 +362,15 @@ footer{padding:12px 16px 6px}
         <option value="reserved">🟡 محجوز مؤقتاً</option>
         <option value="sold">🔴 تم البيع</option>
       </select>
+      <select id="ePriceMode">
+        <option value="negotiable">💬 قابل للتفاوض</option>
+        <option value="final">🔒 سعر نهائي</option>
+      </select>
+      <input id="ePayment" maxlength="40" placeholder="طريقة الدفع (مثال: بنكك، كاش)">
+      <label style="display:flex;align-items:center;gap:8px;font-weight:800;margin:6px 0 10px">
+        <input id="eVerified" type="checkbox" style="width:auto;margin:0">
+        ✅ بائع / إعلان موثوق من الإدارة
+      </label>
       <input id="eQty" maxlength="40" placeholder="العدد أو الكمية">
       <input id="eCondition" maxlength="50" placeholder="الحالة/الغرض">
       <textarea id="eDesc" rows="3" maxlength="600" placeholder="الوصف"></textarea>
@@ -370,6 +393,7 @@ footer{padding:12px 16px 6px}
       </div>
       <div class="logs-note" id="logsNote"></div>
       <div id="logsList"><p style="color:#666;font-size:13px">جارٍ تحميل السجلات...</p></div>
+      <button type="button" class="btn share-btn" id="copyLogsSummaryBtn">📋 نسخ ملخص العمولات</button>
       <button type="button" class="btn black" id="closeLogsBtn">إغلاق</button>
     </div>
   </div>
@@ -555,6 +579,9 @@ function norm(a) {
     phone: String(a.phone || a.whatsapp || a.tel || "").trim().slice(0, 20),
     type: String(a.type || a.category || a.kind || a.section || "أخرى").trim().slice(0, 30),
     status: ["available", "reserved", "sold"].includes(a.status) ? a.status : "available",
+    priceMode: a.priceMode === "final" ? "final" : "negotiable",
+    payment: String(a.payment || "").trim().slice(0, 40),
+    verified: Boolean(a.verified),
     qty: String(a.qty || "").trim().slice(0, 40),
     condition: String(a.condition || "").trim().slice(0, 50),
     desc: String(a.desc || a.description || a.details || "").trim().slice(0, 600),
@@ -619,7 +646,8 @@ async function retryPendingLocalAds() {
       const safeImgs = (item.imgs || []).filter(isSecureImgUrl).slice(0, MAX_PHOTOS);
       const payload = {
         title: item.title, price: item.price, city: item.city, phone: item.phone,
-        type: item.type, status: item.status, qty: item.qty, condition: item.condition,
+        type: item.type, status: item.status, priceMode: item.priceMode, payment: item.payment,
+        verified: Boolean(item.verified), qty: item.qty, condition: item.condition,
         desc: item.desc, img: safeImgs[0] || "", imgs: safeImgs, clicksCount: 0,
         createdAtMs: item.createdAtMs || Date.now(),
         createdAt: firebase.firestore?.FieldValue ? firebase.firestore.FieldValue.serverTimestamp() : Date.now()
@@ -693,7 +721,8 @@ function shareCurrentAd() {
   if (!currentModalAd) return;
   const a = currentModalAd;
   const shareLink = buildShareUrl(a.id);
-  const lines = [`🐑 ${a.title}`, `💰 السعر: ${formatPrice(a.price)} جنيه`, `📍 ${a.city || "كل السودان"} • ${a.type || "أخرى"}`];
+  const lines = [`🐑 ${a.title}`, `💰 السعر: ${formatPrice(a.price)} جنيه (${a.priceMode === "final" ? "نهائي" : "تفاوض"})`, `📍 ${a.city || "كل السودان"} • ${a.type || "أخرى"}`];
+  if (a.payment) lines.push(`💳 الدفع: ${a.payment}`);
   if (a.qty) lines.push(`📦 الكمية: ${a.qty}`);
   if (a.condition) lines.push(`🏷️ الحالة: ${a.condition}`);
   lines.push(`شاهد الإعلان في سوقنا: ${shareLink}`);
@@ -1039,6 +1068,16 @@ function viewAd(ad) {
   const st = getStatusMeta(ad.status);
   document.getElementById("mTitle").innerText = ad.title;
   document.getElementById("mPrice").innerText = `${formatPrice(ad.price)} جنيه • ${st.label}`;
+
+  const tagsBox = document.getElementById("mTags");
+  tagsBox.innerHTML = "";
+  if (ad.verified) {
+    const vb = document.createElement("span"); vb.className = "verified-badge"; vb.textContent = "🛡️ موثوق"; tagsBox.appendChild(vb);
+  }
+  const nt = document.createElement("span"); nt.className = "negotiable-tag";
+  nt.textContent = [ad.priceMode === "final" ? "سعر نهائي" : "قابل للتفاوض", ad.payment].filter(Boolean).join(" • ");
+  tagsBox.appendChild(nt);
+
   document.getElementById("mMeta").innerText = `${ad.city || ""} • ${ad.type || ""}`;
   document.getElementById("mTime").innerText = formatRelativeTime(ad.createdAtMs);
   const extraParts = [];
@@ -1080,6 +1119,9 @@ function openEditAd(ad) {
   document.getElementById("ePhone").value = ad.phone || "";
   document.getElementById("eType").value = ad.type || "أخرى";
   document.getElementById("eStatus").value = ad.status || "available";
+  document.getElementById("ePriceMode").value = ad.priceMode === "final" ? "final" : "negotiable";
+  document.getElementById("ePayment").value = ad.payment || "";
+  document.getElementById("eVerified").checked = Boolean(ad.verified);
   document.getElementById("eQty").value = ad.qty || "";
   document.getElementById("eCondition").value = ad.condition || "";
   document.getElementById("eDesc").value = ad.desc || "";
@@ -1099,6 +1141,9 @@ async function saveEditedAd() {
   const phone = document.getElementById("ePhone").value.trim();
   const type = document.getElementById("eType").value.trim() || "أخرى";
   const status = document.getElementById("eStatus").value || "available";
+  const priceMode = document.getElementById("ePriceMode").value === "final" ? "final" : "negotiable";
+  const payment = document.getElementById("ePayment").value.trim();
+  const verified = Boolean(document.getElementById("eVerified").checked);
   const qty = document.getElementById("eQty").value.trim();
   const condition = document.getElementById("eCondition").value.trim();
   const desc = document.getElementById("eDesc").value.trim();
@@ -1118,7 +1163,11 @@ async function saveEditedAd() {
       return;
     }
     const finalImgs = uploadRes.urls.filter(isSecureImgUrl).slice(0, MAX_PHOTOS);
-    const updatedFields = { title, price, city, phone, type, status, qty, condition, desc, img: finalImgs[0] || "", imgs: finalImgs, createdAtMs: target.createdAtMs || Date.now(), isLocalOnly: false };
+    const updatedFields = {
+      title, price, city, phone, type, status, priceMode, payment, verified,
+      qty, condition, desc, img: finalImgs[0] || "", imgs: finalImgs,
+      createdAtMs: target.createdAtMs || Date.now(), isLocalOnly: false
+    };
     const finishEdit = (msg) => {
       ads[idx] = norm({ ...target, ...updatedFields }); saveLocal();
       isSavingEdit = false; btn.disabled = false; if (cancelBtn) cancelBtn.disabled = false;
@@ -1168,7 +1217,7 @@ function render() {
   const list = sorted.filter(a => {
     if (!matchesFilter(a.type, curFilter)) return false;
     if (!q) return true;
-    return normalizeArabicSearch([a.title, a.city, a.type, a.qty, a.condition, a.desc].join(" ")).includes(q);
+    return normalizeArabicSearch([a.title, a.city, a.type, a.qty, a.condition, a.payment, a.desc].join(" ")).includes(q);
   });
 
   const no = document.getElementById("noAds");
@@ -1189,6 +1238,15 @@ function render() {
     const inn = document.createElement("div"); inn.className = "in";
     const b = document.createElement("b"); b.textContent = a.title;
     const pr = document.createElement("div"); pr.className = "price"; pr.textContent = formatPrice(a.price) + " جنيه";
+
+    const tagsWrap = document.createElement("div"); tagsWrap.className = "tags-wrap";
+    if (a.verified) {
+      const vb = document.createElement("span"); vb.className = "verified-badge"; vb.textContent = "🛡️ موثوق"; tagsWrap.appendChild(vb);
+    }
+    const nt = document.createElement("span"); nt.className = "negotiable-tag";
+    nt.textContent = [a.priceMode === "final" ? "نهائي" : "تفاوض", a.payment].filter(Boolean).join(" • ");
+    tagsWrap.appendChild(nt);
+
     const mt = document.createElement("div"); mt.className = "meta"; mt.textContent = `${a.city || ""} • ${a.type || ""}`;
     const relTime = formatRelativeTime(a.createdAtMs);
     const tm = document.createElement("div"); tm.className = "time-meta"; tm.textContent = relTime;
@@ -1201,7 +1259,7 @@ function render() {
     bw.href = buildSellerWhatsAppUrl(a); bw.addEventListener("click", () => trackContactClick(a, "whatsapp", "card"));
     row.appendChild(bv); row.appendChild(bw);
 
-    inn.appendChild(b); inn.appendChild(pr); inn.appendChild(mt);
+    inn.appendChild(b); inn.appendChild(pr); inn.appendChild(tagsWrap); inn.appendChild(mt);
     if (relTime) inn.appendChild(tm);
     if (subParts.length) inn.appendChild(innSub);
     inn.appendChild(row);
@@ -1260,6 +1318,8 @@ async function publishAd() {
   const phone = document.getElementById("fPhone").value.trim();
   const type = document.getElementById("fType").value.trim() || "أخرى";
   const status = document.getElementById("fStatus").value || "available";
+  const priceMode = document.getElementById("fPriceMode").value === "final" ? "final" : "negotiable";
+  const payment = document.getElementById("fPayment").value.trim();
   const qty = document.getElementById("fQty").value.trim();
   const condition = document.getElementById("fCondition").value.trim();
   const desc = document.getElementById("fDesc").value.trim();
@@ -1280,8 +1340,8 @@ async function publishAd() {
 
   const finalImgs = uploadRes.urls.filter(isSecureImgUrl).slice(0, MAX_PHOTOS);
   const adData = {
-    title, price, city: city || "كل السودان", phone, type, status, qty, condition, desc,
-    img: finalImgs[0] || "", imgs: finalImgs, clicksCount: 0, createdAtMs: nowMs,
+    title, price, city: city || "كل السودان", phone, type, status, priceMode, payment, verified: false,
+    qty, condition, desc, img: finalImgs[0] || "", imgs: finalImgs, clicksCount: 0, createdAtMs: nowMs,
     createdAt: (typeof firebase !== "undefined" && firebase.firestore?.FieldValue) ? firebase.firestore.FieldValue.serverTimestamp() : nowMs
   };
 
@@ -1364,6 +1424,19 @@ bind("btnShareSite", shareSite);
 bind("btnOpenLogs", () => requireAdminAuth("متابعة العمولات", openAdminLogsModal));
 bind("btnAdminAuth", handleAdminAuthButton);
 bind("closeLogsBtn", closeLogsModal);
+bind("copyLogsSummaryBtn", () => {
+  const buyLogs = adminLogsCache.filter(x => x && isBuyContactType(x.contactType));
+  const pendingComm = buyLogs.filter(x => x.status === "sold_pending_commission").reduce((sum, x) => sum + calcCommission(x.price), 0);
+  const paidComm = buyLogs.filter(x => x.status === "sold_paid").reduce((sum, x) => sum + calcCommission(x.price), 0);
+  const summary = [
+    "📊 ملخص عمولات سوقنا (1%)",
+    `إجمالي نقرات الشراء: ${buyLogs.length.toLocaleString("en-US")}`,
+    `عمولات بانتظار التحصيل: ${pendingComm.toLocaleString("en-US")} جنيه`,
+    `عمولات مستلمة: ${paidComm.toLocaleString("en-US")} جنيه`
+  ].join("\n");
+  if (navigator.clipboard?.writeText) navigator.clipboard.writeText(summary).then(() => showToast("تم نسخ ملخص العمولات ✅")).catch(() => fallbackCopy(summary, () => showToast("تم نسخ ملخص العمولات ✅")));
+  else fallbackCopy(summary, () => showToast("تم نسخ ملخص العمولات ✅"));
+});
 bind("imgBtn", () => document.getElementById("imgInput").click());
 bind("toggleExtraBtn", () => document.getElementById("extraPanel")?.classList.toggle("open"));
 bind("publishBtn", publishAd);
