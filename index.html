@@ -90,7 +90,10 @@ header p{margin-top:10px;opacity:.95}
 .admin b{font-size:20px}
 .admin-actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}
 .admin-actions .btn{display:inline-block;width:auto;padding:12px 18px;margin-top:0}
-h2.sec{padding:14px;text-align:center;font-size:24px}
+.sec-head{display:flex;align-items:center;justify-content:center;gap:10px;padding:14px;flex-wrap:wrap}
+h2.sec{padding:0;text-align:center;font-size:24px}
+.refresh-btn{border:1px solid #d1d5db;background:#fff;color:#111;padding:7px 13px;border-radius:999px;font-size:13px;font-weight:800;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.06)}
+.refresh-btn:disabled{opacity:.6;cursor:not-allowed}
 .search-wrap{padding:0 14px 10px}
 .search-wrap input{margin-bottom:0;border-radius:999px;padding:11px 16px;box-shadow:0 2px 8px rgba(0,0,0,.05)}
 .filter-btn{padding:9px 15px;border-radius:999px;border:0;font-weight:800;cursor:pointer;background:#fff;color:#111;box-shadow:0 2px 8px rgba(0,0,0,.07)}
@@ -108,6 +111,7 @@ h2.sec{padding:14px;text-align:center;font-size:24px}
 .status-badge{position:absolute;top:8px;right:8px;padding:4px 9px;border-radius:999px;font-size:11px;font-weight:800;color:#fff;background:#15803d}
 .status-badge.reserved{background:#d97706}
 .status-badge.sold{background:#dc2626}
+.local-badge{display:inline-block;background:#fef3c7;color:#92400e;border:1px solid #f59e0b;padding:2px 7px;border-radius:999px;font-size:10.5px;font-weight:800;margin-top:4px}
 .ad .in{padding:12px;text-align:center;display:flex;flex-direction:column;flex:1}
 .ad .price{color:#15803d;font-weight:900;margin:6px 0}
 .ad .meta{font-size:12px;color:#666}
@@ -221,12 +225,16 @@ footer{padding:12px 16px 6px}
   </div>
 </div>
 
-<h2 class="sec" id="adsTitle">🔥 أحدث الإعلانات</h2>
+<div class="sec-head">
+  <h2 class="sec" id="adsTitle">🔥 أحدث الإعلانات</h2>
+  <button type="button" class="refresh-btn" id="btnRefreshAds">🔄 تحديث</button>
+</div>
 <div class="search-wrap">
   <input id="searchInput" type="search" placeholder="ابحث بالاسم أو المدينة (مثال: الكاملين، مدني، ضان)...">
 </div>
 <div id="filters" style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:0 14px 12px">
 <button class="filter-btn active" type="button" data-filter="الكل">الكل</button>
+<button class="filter-btn" type="button" data-filter="متاح">🟢 متاح فقط</button>
 <button class="filter-btn" type="button" data-filter="المفضلة">⭐ المفضلة</button>
 <button class="filter-btn" type="button" data-filter="ضان">🐑 ضان</button>
 <button class="filter-btn" type="button" data-filter="ماعز">🐐 ماعز</button>
@@ -413,12 +421,13 @@ const KNOWN_TYPES = ["ضان", "ماعز", "بقر", "إبل", "أعلاف", "أ
 const MAX_PHOTOS = 2;
 const MAX_FILE_BYTES = 8 * 1024 * 1024;
 const IMGBB_API_KEY = "f3e8b52ba535627343eee3947608be67";
+const UPLOAD_PROXY_URL = ""; // اختياري: ضع رابط Worker/Proxy هنا لإخفاء مفتاح ImgBB مستقبلاً
 const UPLOAD_TIMEOUT_MS = 45000;
 const SAVE_TIMEOUT_MS = 15000;
 const POST_COOLDOWN_MS = 45000;
 const PENDING_CLICKS_KEY = "souqna_pending_clicks";
 const FAVORITES_KEY = "souqna_favorites";
-const SW_VERSION = "20261224";
+const SW_VERSION = "20261224-2";
 const PAGE_SIZE = 15;
 const SOLD_HIDE_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -770,6 +779,10 @@ function shareSite() {
 function shareCurrentAd() {
   if (!currentModalAd) return;
   const a = currentModalAd;
+  if (a.isLocalOnly || String(a.id).startsWith("local_")) {
+    showToast("هذا الإعلان محفوظ محلياً فقط، ارفعه للسحابة أولاً قبل مشاركته");
+    return;
+  }
   const shareLink = buildShareUrl(a.id);
   const lines = [`🐑 ${a.title}`, `💰 السعر: ${formatPrice(a.price)} جنيه (${a.priceMode === "final" ? "نهائي" : "تفاوض"})`, `📍 ${a.city || "كل السودان"} • ${a.type || "أخرى"}`];
   if (a.payment) lines.push(`💳 الدفع: ${a.payment}`);
@@ -783,20 +796,23 @@ function shareCurrentAd() {
 async function uploadSingleAdImage(dataUrl) {
   if (!dataUrl) return { url: "", uploadedToStorage: false, error: "" };
   if (isSecureImgUrl(dataUrl)) return { url: dataUrl, uploadedToStorage: true, error: "" };
-  if (!IMGBB_API_KEY) return { url: "", uploadedToStorage: false, error: "missing_imgbb_key" };
   try {
     const base64 = String(dataUrl).split(",")[1];
     if (!base64) return { url: "", uploadedToStorage: false, error: "invalid_image_data" };
+    const endpoint = UPLOAD_PROXY_URL
+      ? UPLOAD_PROXY_URL
+      : (IMGBB_API_KEY ? `https://api.imgbb.com/1/upload?key=${encodeURIComponent(IMGBB_API_KEY)}` : "");
+    if (!endpoint) return { url: "", uploadedToStorage: false, error: "missing_upload_endpoint" };
     const formData = new FormData();
     formData.append("image", base64);
     const res = await withTimeout(
-      fetch(`https://api.imgbb.com/1/upload?key=${encodeURIComponent(IMGBB_API_KEY)}`, { method: "POST", body: formData }),
+      fetch(endpoint, { method: "POST", body: formData }),
       UPLOAD_TIMEOUT_MS, "upload_timeout"
     );
     const json = await res.json().catch(() => null);
-    const imgUrl = json?.data?.display_url || json?.data?.url || "";
-    if (json && json.success && isSecureImgUrl(imgUrl)) return { url: imgUrl, uploadedToStorage: true, error: "" };
-    return { url: "", uploadedToStorage: false, error: json?.error?.message || "imgbb_upload_failed" };
+    const imgUrl = json?.data?.display_url || json?.data?.url || json?.url || "";
+    if ((json?.success || json?.ok) && isSecureImgUrl(imgUrl)) return { url: imgUrl, uploadedToStorage: true, error: "" };
+    return { url: "", uploadedToStorage: false, error: json?.error?.message || "upload_failed" };
   } catch (err) {
     return { url: "", uploadedToStorage: false, error: err?.code || err?.message || "network_error" };
   }
@@ -810,7 +826,7 @@ async function uploadAdImages(imgs) {
   let failedCount = 0, lastError = "";
   for (const res of results) {
     if (res.uploadedToStorage && isSecureImgUrl(res.url)) urls.push(res.url);
-    else { failedCount++; lastError = res.error || "imgbb_upload_failed"; }
+    else { failedCount++; lastError = res.error || "upload_failed"; }
   }
   return { urls, failedCount, lastError };
 }
@@ -1125,6 +1141,9 @@ function viewAd(ad) {
   if (ad.verified) {
     const vb = document.createElement("span"); vb.className = "verified-badge"; vb.textContent = "🛡️ موثوق"; tagsBox.appendChild(vb);
   }
+  if (ad.isLocalOnly || String(ad.id).startsWith("local_")) {
+    const lb = document.createElement("span"); lb.className = "local-badge"; lb.textContent = "⏳ بانتظار الرفع"; tagsBox.appendChild(lb);
+  }
   const nt = document.createElement("span"); nt.className = "negotiable-tag";
   nt.textContent = [ad.priceMode === "final" ? "سعر نهائي" : "قابل للتفاوض", ad.payment].filter(Boolean).join(" • ");
   tagsBox.appendChild(nt);
@@ -1255,6 +1274,7 @@ function executeDeleteAd() {
 
 function matchesFilter(ad, filterVal) {
   if (filterVal === "الكل") return true;
+  if (filterVal === "متاح") return ad.status === "available";
   if (filterVal === "المفضلة") return isFavorite(ad.id);
   const aNorm = normalizeArabicSearch(ad.type), fNorm = normalizeArabicSearch(filterVal);
   if (filterVal === "أخرى") return !KNOWN_TYPES.some(k => normalizeArabicSearch(k) === aNorm) || aNorm === fNorm;
@@ -1285,6 +1305,7 @@ function render() {
   no.style.display = list.length ? "none" : "block";
   no.innerText = list.length ? "" : (
     q ? `مافي نتائج مطابقة لـ «${searchQuery.trim()}»` :
+    curFilter === "متاح" ? "مافي إعلانات متاحة حالياً" :
     curFilter === "المفضلة" ? "لسه ما أضفت إعلانات للمفضلة ⭐" :
     (curFilter === "الكل" ? "لسه مافي إعلانات، كن أول واحد يعرض 👆" : `مافي إعلانات في قسم ${curFilter} لسه`)
   );
@@ -1316,6 +1337,9 @@ function render() {
     const tagsWrap = document.createElement("div"); tagsWrap.className = "tags-wrap";
     if (a.verified) {
       const vb = document.createElement("span"); vb.className = "verified-badge"; vb.textContent = "🛡️ موثوق"; tagsWrap.appendChild(vb);
+    }
+    if (a.isLocalOnly || String(a.id).startsWith("local_")) {
+      const lb = document.createElement("span"); lb.className = "local-badge"; lb.textContent = "⏳ بانتظار الرفع"; tagsWrap.appendChild(lb);
     }
     const nt = document.createElement("span"); nt.className = "negotiable-tag";
     nt.textContent = [a.priceMode === "final" ? "نهائي" : "تفاوض", a.payment].filter(Boolean).join(" • ");
@@ -1492,16 +1516,30 @@ function applyAdsSnapshot(snap) {
   scheduleRender();
 }
 
-function subscribeAds() {
+function subscribeAds(showFeedback = false) {
   if (!db) return;
   if (typeof adsUnsubscribe === "function") { adsUnsubscribe(); adsUnsubscribe = null; }
   const fetchLimit = adsLimit + 1;
   const q = db.collection("ads").orderBy("createdAtMs", "desc").limit(fetchLimit);
+  const refreshBtn = document.getElementById("btnRefreshAds");
 
   if (adminUser) {
     adsUnsubscribe = q.onSnapshot(applyAdsSnapshot, () => scheduleRender());
+    if (showFeedback) showToast("المتصفح متصل بالتحديث المباشر ✅");
   } else {
-    q.get().then(applyAdsSnapshot).catch(() => scheduleRender());
+    if (refreshBtn) { refreshBtn.disabled = true; refreshBtn.textContent = "⏳..."; }
+    q.get()
+      .then((snap) => {
+        applyAdsSnapshot(snap);
+        if (showFeedback) showToast("تم تحديث الإعلانات ✅");
+      })
+      .catch(() => {
+        scheduleRender();
+        if (showFeedback) showToast("تعذر التحديث الآن");
+      })
+      .finally(() => {
+        if (refreshBtn) { refreshBtn.disabled = false; refreshBtn.textContent = "🔄 تحديث"; }
+      });
   }
 }
 
@@ -1512,6 +1550,7 @@ bind("btnBrowse", () => {
   document.getElementById("adsTitle").scrollIntoView({ behavior: "smooth" });
 });
 bind("retryPendingBtn", retryPendingLocalAds);
+bind("btnRefreshAds", () => subscribeAds(true));
 bind("btnShareSite", shareSite);
 bind("btnOpenLogs", () => requireAdminAuth("متابعة العمولات", openAdminLogsModal));
 bind("btnAdminAuth", handleAdminAuthButton);
