@@ -153,21 +153,33 @@ input,select,textarea{width:100%;padding:13px;border:1px solid #ddd;border-radiu
 .gallery-dot.active{background:#facc15;width:18px}
 #modal,#editModal,#authModal,#logsModal,#confirmModal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:99;align-items:center;justify-content:center;padding:16px;overflow-y:auto}
 #modalBox,#editModalBox,#authModalBox,#logsModalBox,#confirmModalBox{background:#fff;width:100%;max-width:440px;border-radius:18px;overflow:hidden;max-height:92vh;overflow-y:auto}
-#logsModalBox{max-width:520px}
+#logsModalBox{max-width:540px}
 #authModalBox,#confirmModalBox{max-width:380px}
 #modalBox .p,#editModalBox .p,#authModalBox .p,#logsModalBox .p,#confirmModalBox .p{padding:16px;text-align:center}
 .safety-note{margin-top:10px;font-size:12px;color:#6b7280;line-height:1.5}
 #editModalBox{text-align:right}
 #editModalBox h3,#authModalBox h3,#logsModalBox h3,#confirmModalBox h3{margin-bottom:12px;text-align:center}
 #authError{color:#dc2626;font-size:13px;font-weight:700;min-height:20px;margin-bottom:8px}
-.logs-summary{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.logs-summary{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
 .log-stat{background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:10px}
 .log-stat small{display:block;color:#64748b;font-size:11.5px;font-weight:700}
-.log-stat b{display:block;color:#15803d;font-size:16px;margin-top:3px}
-.logs-note{font-size:11.5px;color:#64748b;margin-bottom:10px;text-align:right}
+.log-stat b{display:block;color:#15803d;font-size:17px;margin-top:3px}
+.log-stat span.sub{display:block;color:#64748b;font-size:11px;margin-top:2px;font-weight:700}
+.logs-toolbar{display:flex;flex-wrap:wrap;gap:6px;justify-content:space-between;align-items:center;margin-bottom:8px}
+.logs-toolbar button{border:1px solid #d1d5db;background:#f9fafb;color:#111827;padding:6px 10px;border-radius:8px;font-size:12px;font-weight:800;cursor:pointer}
+.logs-toolbar button.active-toggle{background:#dcfce7;border-color:#86efac;color:#166534}
+.logs-toolbar button.csv-btn{background:#15803d;border-color:#15803d;color:#fff}
+.logs-note{font-size:11.5px;color:#64748b;margin-bottom:10px;text-align:right;line-height:1.5}
 .log-item{border:1px solid #e5e7eb;border-radius:12px;padding:11px;margin-bottom:10px;text-align:right;background:#fff}
-.log-item b{display:block;font-size:14px;color:#111}
-.log-meta{font-size:12px;color:#555;margin-top:4px;line-height:1.5;white-space:pre-line}
+.log-item.is-admin{background:#fffbeb;border:1px dashed #f59e0b}
+.log-head{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px;flex-wrap:wrap}
+.log-item b{font-size:14px;color:#111}
+.log-badges{display:flex;gap:4px;flex-wrap:wrap}
+.badge-admin{background:#fef3c7;color:#92400e;border:1px solid #fcd34d;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:800;white-space:nowrap}
+.badge-dup{background:#e0f2fe;color:#0369a1;border:1px solid #7dd3fc;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:800;white-space:nowrap}
+.log-meta{font-size:12px;color:#555;margin-top:4px;line-height:1.6;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
+.log-time{font-size:11.5px;color:#6b7280;margin-top:3px}
+.nowrap{white-space:nowrap}
 .log-item select{margin-top:8px;margin-bottom:0;padding:8px;font-size:13px}
 #toast{position:fixed;bottom:calc(18px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%) translateY(90px);background:#111827;color:#fff;padding:11px 18px;border-radius:999px;font-size:13.5px;font-weight:700;z-index:200;opacity:0;transition:.25s;box-shadow:0 8px 24px rgba(0,0,0,.22);max-width:92vw;text-align:center}
 #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
@@ -400,9 +412,24 @@ footer{padding:12px 16px 6px}
     <div class="p">
       <h3>📊 متابعة النقرات والعمولات (1%)</h3>
       <div class="logs-summary">
-        <div class="log-stat"><small>🛒 إجمالي نقرات الشراء</small><b id="totalLogsCount">0</b></div>
-        <div class="log-stat"><small>عمولة صفقات (1%)</small><b id="expectedCommissionTotal">0 جنيه</b></div>
+        <div class="log-stat">
+          <small>🛒 إجمالي نقرات الشراء</small>
+          <b id="totalLogsCount">0</b>
+          <span class="sub" id="logsSyncSub">مزامنة: --</span>
+        </div>
+        <div class="log-stat">
+          <small>عمولة مؤكدة (1%)</small>
+          <b id="expectedCommissionTotal">0 جنيه</b>
+          <span class="sub" id="estimatedCommissionSub">تقديرية: 0 جنيه</span>
+        </div>
       </div>
+
+      <div class="logs-toolbar">
+        <button type="button" id="toggleAdminClicksBtn">إظهار نقرات الإدارة</button>
+        <button type="button" id="syncClicksCounterBtn">🔄 مزامنة العداد</button>
+        <button type="button" class="csv-btn" id="exportCsvBtn">📥 تصدير CSV</button>
+      </div>
+
       <div class="logs-note" id="logsNote"></div>
       <div id="logsList"><p style="color:#666;font-size:13px">جارٍ تحميل السجلات...</p></div>
       <button type="button" class="btn share-btn" id="copyLogsSummaryBtn">📋 نسخ ملخص العمولات</button>
@@ -415,19 +442,22 @@ footer{padding:12px 16px 6px}
 
 <script>
 const ADMIN_PHONE = "249914212487";
+const ADMIN_PHONES = [ADMIN_PHONE];
 const COMMISSION_RATE = 0.01;
 const SITE_URL = "https://qsmm90288-alt.github.io/souqna/";
 const KNOWN_TYPES = ["ضان", "ماعز", "بقر", "إبل", "أعلاف", "أدوية بيطرية"];
 const MAX_PHOTOS = 2;
 const MAX_FILE_BYTES = 8 * 1024 * 1024;
 const IMGBB_API_KEY = "f3e8b52ba535627343eee3947608be67";
-const UPLOAD_PROXY_URL = ""; // اختياري: ضع رابط Worker/Proxy هنا لإخفاء مفتاح ImgBB مستقبلاً
+const UPLOAD_PROXY_URL = "";
 const UPLOAD_TIMEOUT_MS = 45000;
 const SAVE_TIMEOUT_MS = 15000;
 const POST_COOLDOWN_MS = 45000;
 const PENDING_CLICKS_KEY = "souqna_pending_clicks";
 const FAVORITES_KEY = "souqna_favorites";
-const SW_VERSION = "20261224-2";
+const ADMIN_CLICKS_TOGGLE_KEY = "souqna_show_admin_clicks";
+const DUPLICATE_WINDOW_MS = 5 * 60 * 1000;
+const SW_VERSION = "20261224-3";
 const PAGE_SIZE = 15;
 const SOLD_HIDE_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -745,6 +775,11 @@ function normPhone(num) {
   return "249" + s;
 }
 
+function formatDisplayPhone(num) {
+  const p = normPhone(num);
+  return p ? `+${p}` : "-";
+}
+
 function isValidSudanPhone(num) {
   const p = normPhone(num);
   return /^249[19]\d{8}$/.test(p);
@@ -753,6 +788,11 @@ function isValidSudanPhone(num) {
 function calcCommission(priceStr) {
   const num = cleanIntPrice(priceStr);
   return num > 0 ? Math.round(num * COMMISSION_RATE) : 0;
+}
+
+function calcCommissionExact(priceStr) {
+  const num = cleanIntPrice(priceStr);
+  return num > 0 ? num * COMMISSION_RATE : 0;
 }
 
 function buildSellerWhatsAppUrl(ad) {
@@ -847,7 +887,15 @@ async function flushPendingClicks() {
     const remaining = [];
     for (const item of list) {
       if (!item || !["whatsapp", "call", "buy_click"].includes(item.contactType)) continue;
-      try { await db.collection("contact_logs").add(item); } catch (e) { remaining.push(item); }
+      try {
+        await db.collection("contact_logs").add(item);
+        if (firebase.firestore?.FieldValue) {
+          db.collection("stats").doc("clicks").set(
+            { buyCount: firebase.firestore.FieldValue.increment(1), updatedAtMs: Date.now() },
+            { merge: true }
+          ).catch(() => {});
+        }
+      } catch (e) { remaining.push(item); }
     }
     localStorage.setItem(PENDING_CLICKS_KEY, JSON.stringify(remaining));
   } catch (e) {}
@@ -855,6 +903,122 @@ async function flushPendingClicks() {
 
 function isBuyContactType(contactType) {
   return ["whatsapp", "call", "buy_click"].includes(contactType);
+}
+
+// === دوال متابعة العمولات والإدارة ===
+function isAdminClick(item = {}) {
+  if (!item) return false;
+  if (item.isAdmin === true || item.role === "admin" || item.source === "admin_test") return true;
+  if (item.adId === "browse_btn" && normPhone(item.sellerPhone) === normPhone(ADMIN_PHONE)) return true;
+  const adminNormList = ADMIN_PHONES.map(normPhone).filter(Boolean);
+  const clickedBy = normPhone(item.clickedByPhone || "");
+  if (clickedBy && adminNormList.includes(clickedBy)) return true;
+  return false;
+}
+
+function getShowAdminClicks() {
+  return localStorage.getItem(ADMIN_CLICKS_TOGGLE_KEY) === "true";
+}
+
+function updateAdminToggleButton() {
+  const btn = document.getElementById("toggleAdminClicksBtn");
+  if (!btn) return;
+  const showing = getShowAdminClicks();
+  btn.textContent = showing ? "إخفاء نقرات الإدارة" : "إظهار نقرات الإدارة";
+  btn.classList.toggle("active-toggle", showing);
+}
+
+function toggleAdminClicks() {
+  const nextState = !getShowAdminClicks();
+  localStorage.setItem(ADMIN_CLICKS_TOGGLE_KEY, String(nextState));
+  updateAdminToggleButton();
+  renderAdminLogs();
+}
+
+function groupDuplicateClicks(logs = [], windowMs = DUPLICATE_WINDOW_MS) {
+  const sorted = [...logs].sort((a, b) => (Number(a.clickedAtMs) || 0) - (Number(b.clickedAtMs) || 0));
+  const lastByKey = new Map();
+  const grouped = [];
+
+  for (const item of sorted) {
+    const sellerKey = normPhone(item.sellerPhone) || "unknown";
+    const titleKey = String(item.adTitle || "").trim();
+    const key = `${sellerKey}::${titleKey}`;
+    const ts = Number(item.clickedAtMs) || 0;
+    const prev = lastByKey.get(key);
+
+    if (prev && ts > 0 && prev.clickedAtMs > 0 && (ts - prev.clickedAtMs) <= windowMs) {
+      prev.duplicateCount = (prev.duplicateCount || 1) + 1;
+      prev.clickedAtMs = ts;
+      if (!prev.price && item.price) prev.price = item.price;
+    } else {
+      const entry = { ...item, duplicateCount: 1 };
+      grouped.push(entry);
+      lastByKey.set(key, entry);
+    }
+  }
+  return grouped.reverse();
+}
+
+function getLogStatusLabelAr(status) {
+  if (status === "sold_paid") return "تم البيع - العمولة مستلمة";
+  if (status === "sold_pending_commission") return "تم البيع - بانتظار عمولة 1%";
+  if (status === "not_sold") return "لم تتم البيعة";
+  return "بانتظار المتابعة";
+}
+
+function escapeCsvCell(value = "") {
+  const str = String(value ?? "").replace(/"/g, '""');
+  return `"${str}"`;
+}
+
+function exportCommissionsCSV() {
+  const rows = adminLogsCache.filter(x => x && isBuyContactType(x.contactType) && !isAdminClick(x));
+  if (!rows.length) { showToast("لا توجد سجلات مستخدمين للتصدير حالياً"); return; }
+
+  const headers = ["التاريخ", "عنوان الإعلان", "رقم البائع", "السعر (جنيه)", "الحالة", "العمولة التقديرية 1%", "العمولة المؤكدة 1%"];
+  const lines = [headers.map(escapeCsvCell).join(",")];
+  let totalEst = 0, totalConf = 0;
+
+  for (const item of rows) {
+    const priceNum = cleanIntPrice(item.price);
+    const isSold = ["sold_pending_commission", "sold_paid"].includes(item.status);
+    const isNotSold = item.status === "not_sold";
+    const est = isNotSold ? 0 : calcCommissionExact(item.price);
+    const conf = isSold ? calcCommissionExact(item.price) : 0;
+    totalEst += est;
+    totalConf += conf;
+    const dt = item.clickedAtMs ? new Date(item.clickedAtMs).toLocaleString("ar-SD") : "";
+    lines.push([
+      dt,
+      String(item.adTitle || "إعلان غير مسمّى").trim(),
+      formatDisplayPhone(item.sellerPhone),
+      priceNum,
+      getLogStatusLabelAr(item.status),
+      est.toFixed(1),
+      conf.toFixed(1)
+    ].map(escapeCsvCell).join(","));
+  }
+
+  lines.push(["الإجمالي", `عدد السجلات: ${rows.length}`, "", "", "", totalEst.toFixed(1), totalConf.toFixed(1)].map(escapeCsvCell).join(","));
+  const blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const today = new Date().toISOString().slice(0, 10);
+  const a = document.createElement("a");
+  a.href = url; a.download = `souqna-commissions-${today}.csv`;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showToast("تم تصدير تقرير CSV ✅");
+}
+
+function syncClicksCounterWithLogs() {
+  if (!db || !adminUser) { showToast("مسموح للإدارة فقط"); return; }
+  const actualBuyCount = adminLogsCache.filter(x => x && isBuyContactType(x.contactType)).length;
+  db.collection("stats").doc("clicks").set(
+    { buyCount: actualBuyCount, updatedAtMs: Date.now(), syncedAtMs: Date.now() },
+    { merge: true }
+  ).then(() => showToast(`تمت مزامنة العداد إلى ${actualBuyCount} ✅`))
+   .catch(() => showToast("تعذر مزامنة العداد"));
 }
 
 function trackContactClick(ad, contactType = "whatsapp", source = "card") {
@@ -871,16 +1035,37 @@ function trackContactClick(ad, contactType = "whatsapp", source = "card") {
   const price = ad && ad.price ? String(cleanIntPrice(ad.price) || "") : "";
   const city = ad && ad.city ? String(ad.city) : "";
   const category = ad && ad.type ? String(ad.type) : "غير محدد";
+  const isCurrentAdmin = Boolean(adminUser);
 
   sendAnalyticsEvent(contactType, { listing_id: adId || adTitle, category, source });
   if (!db) return;
 
-  const logDoc = { adId: adId || "غير محدد", adTitle, sellerPhone, price, city, contactType, source, clickedAtMs: nowMs, status: "pending" };
-  db.collection("contact_logs").add(logDoc).catch(() => queuePendingClick(logDoc));
+  const logDoc = {
+    adId: adId || "غير محدد",
+    adTitle,
+    sellerPhone,
+    price,
+    city,
+    contactType,
+    source: isCurrentAdmin ? "admin_test" : source,
+    isAdmin: isCurrentAdmin,
+    role: isCurrentAdmin ? "admin" : "user",
+    clickedByUid: isCurrentAdmin ? (adminUser.uid || "") : "",
+    clickedAtMs: nowMs,
+    status: "pending"
+  };
 
-  if (firebase.firestore?.FieldValue) {
-    db.collection("stats").doc("clicks").set({ buyCount: firebase.firestore.FieldValue.increment(1), updatedAtMs: nowMs }, { merge: true }).catch(() => {});
-  }
+  // زيادة العداد تتم فقط بعد نجاح حفظ المستند لمنع فرق 170 و171
+  db.collection("contact_logs").add(logDoc)
+    .then(() => {
+      if (firebase.firestore?.FieldValue) {
+        db.collection("stats").doc("clicks").set(
+          { buyCount: firebase.firestore.FieldValue.increment(1), updatedAtMs: nowMs },
+          { merge: true }
+        ).catch(() => {});
+      }
+    })
+    .catch(() => queuePendingClick(logDoc));
 }
 
 function compressImage(file, maxW, quality, callback) {
@@ -1016,25 +1201,94 @@ function stopLogsListeners() {
 function closeLogsModal() { stopLogsListeners(); document.getElementById("logsModal").style.display = "none"; }
 
 function renderAdminLogs() {
-  const listEl = document.getElementById("logsList"), countEl = document.getElementById("totalLogsCount"),
-    commEl = document.getElementById("expectedCommissionTotal"), noteEl = document.getElementById("logsNote");
-  const buyLogs = adminLogsCache.filter(x => x && isBuyContactType(x.contactType));
+  updateAdminToggleButton();
+  const listEl = document.getElementById("logsList"),
+    countEl = document.getElementById("totalLogsCount"),
+    syncSubEl = document.getElementById("logsSyncSub"),
+    commEl = document.getElementById("expectedCommissionTotal"),
+    estSubEl = document.getElementById("estimatedCommissionSub"),
+    noteEl = document.getElementById("logsNote");
+
+  const allBuyLogs = adminLogsCache.filter(x => x && isBuyContactType(x.contactType));
+  const adminLogs = allBuyLogs.filter(isAdminClick);
+  const userLogs = allBuyLogs.filter(x => !isAdminClick(x));
+  const showAdmin = getShowAdminClicks();
+  const activeLogs = showAdmin ? allBuyLogs : userLogs;
+  const displayLogs = groupDuplicateClicks(activeLogs, DUPLICATE_WINDOW_MS);
+
   const statsBuy = (totalClicksStats && typeof totalClicksStats.buyCount === "number") ? totalClicksStats.buyCount : 0;
-  countEl.textContent = Math.max(statsBuy, buyLogs.length).toLocaleString("en-US");
-  if (noteEl) noteEl.textContent = statsBuy !== buyLogs.length ? `السجلات الظاهرة: ${buyLogs.length.toLocaleString("en-US")} • عدّاد Firestore: ${statsBuy.toLocaleString("en-US")}` : "";
+  countEl.textContent = Math.max(statsBuy, allBuyLogs.length).toLocaleString("en-US");
+  if (syncSubEl) {
+    syncSubEl.textContent = statsBuy === allBuyLogs.length
+      ? `متطابق (${allBuyLogs.length})`
+      : `سجلات ${allBuyLogs.length} / عدّاد ${statsBuy}`;
+  }
 
-  let soldCommissionSum = 0;
-  buyLogs.forEach(item => { if (["sold_pending_commission", "sold_paid"].includes(item.status)) soldCommissionSum += calcCommission(item.price); });
-  commEl.textContent = soldCommissionSum.toLocaleString("en-US") + " جنيه";
+  let confirmedSum = 0;
+  let estimatedSum = 0;
+  userLogs.forEach(item => {
+    const exact = calcCommissionExact(item.price);
+    if (item.status !== "not_sold") estimatedSum += exact;
+    if (["sold_pending_commission", "sold_paid"].includes(item.status)) confirmedSum += exact;
+  });
+  commEl.textContent = Math.round(confirmedSum).toLocaleString("en-US") + " جنيه";
+  if (estSubEl) estSubEl.textContent = `تقديرية: ${estimatedSum.toFixed(1)} جنيه`;
 
-  if (!buyLogs.length) { listEl.innerHTML = '<p style="color:#666;font-size:13px">لا توجد نقرات شراء مسجلة حتى الآن.</p>'; return; }
+  if (noteEl) {
+    const adminInfo = adminLogs.length
+      ? (showAdmin ? ` • ظاهر إدارياً: ${adminLogs.length}` : ` • مخفي إدارياً: ${adminLogs.length}`)
+      : "";
+    noteEl.textContent = `معروض بعد التجميع (5 د): ${displayLogs.length} من ${activeLogs.length}${adminInfo}`;
+  }
+
+  if (!displayLogs.length) {
+    listEl.innerHTML = '<p style="color:#666;font-size:13px">لا توجد نقرات شراء لعرضها حالياً.</p>';
+    return;
+  }
+
   listEl.innerHTML = "";
-  buyLogs.forEach(item => {
-    const commVal = calcCommission(item.price), dt = item.clickedAtMs ? new Date(item.clickedAtMs).toLocaleString("ar-SD") : "";
-    const div = document.createElement("div"); div.className = "log-item";
-    const titleB = document.createElement("b"); titleB.textContent = `🛒 ${item.adTitle || "إعلان"}`;
+  displayLogs.forEach(item => {
+    const adminItem = isAdminClick(item);
+    const commExact = calcCommissionExact(item.price);
+    const dt = item.clickedAtMs ? new Date(item.clickedAtMs).toLocaleString("ar-SD") : "";
+
+    const div = document.createElement("div");
+    div.className = "log-item" + (adminItem ? " is-admin" : "");
+
+    const head = document.createElement("div"); head.className = "log-head";
+    const titleB = document.createElement("b");
+    titleB.textContent = `🛒 ${item.adTitle || "إعلان غير مسمّى (نقرة شراء)"}`;
+    head.appendChild(titleB);
+
+    const badges = document.createElement("div"); badges.className = "log-badges";
+    if (adminItem) {
+      const ab = document.createElement("span"); ab.className = "badge-admin"; ab.textContent = "إدارة";
+      badges.appendChild(ab);
+    }
+    if ((item.duplicateCount || 1) > 1) {
+      const dbadge = document.createElement("span"); dbadge.className = "badge-dup"; dbadge.textContent = `مكرر ×${item.duplicateCount}`;
+      badges.appendChild(dbadge);
+    }
+    if (badges.childNodes.length) head.appendChild(badges);
+
     const metaDiv = document.createElement("div"); metaDiv.className = "log-meta";
-    metaDiv.textContent = `📞 البائع: ${item.sellerPhone || "-"}` + (item.price ? ` • 💰 السعر: ${formatPrice(item.price)} جنيه (عمولة 1%: ${commVal.toLocaleString("en-US")} جنيه)` : "") + (dt ? `\n🕒 ${dt}` : "");
+    const phoneSpan = document.createElement("span"); phoneSpan.className = "nowrap";
+    phoneSpan.textContent = `📞 البائع: ${formatDisplayPhone(item.sellerPhone)}`;
+    metaDiv.appendChild(phoneSpan);
+
+    if (cleanIntPrice(item.price) > 0) {
+      const sep = document.createElement("span"); sep.textContent = "•"; metaDiv.appendChild(sep);
+      const priceSpan = document.createElement("span"); priceSpan.className = "nowrap";
+      priceSpan.textContent = `💰 السعر: ${formatPrice(item.price)} جنيه`;
+      metaDiv.appendChild(priceSpan);
+      const commSpan = document.createElement("span"); commSpan.className = "nowrap";
+      commSpan.textContent = `(عمولة 1%: ${commExact.toFixed(1)} جنيه)`;
+      metaDiv.appendChild(commSpan);
+    }
+
+    const timeDiv = document.createElement("div"); timeDiv.className = "log-time";
+    if (dt) timeDiv.textContent = `🕒 ${dt}`;
+
     const sel = document.createElement("select");
     [
       { v: "pending", t: "⏳ بانتظار المتابعة" },
@@ -1048,12 +1302,23 @@ function renderAdminLogs() {
     sel.addEventListener("change", () => {
       const prevStatus = item.status || "pending", nextStatus = sel.value;
       if (db && item.id) {
-        db.collection("contact_logs").doc(item.id).update({ status: nextStatus })
-          .then(() => { item.status = nextStatus; renderAdminLogs(); showToast("تم تحديث حالة الصفقة"); })
+        db.collection("contact_logs").doc(item.id).update({ status: nextStatus, updatedAtMs: Date.now() })
+          .then(() => {
+            const orig = adminLogsCache.find(r => r.id === item.id);
+            if (orig) orig.status = nextStatus;
+            item.status = nextStatus;
+            renderAdminLogs();
+            showToast("تم تحديث حالة الصفقة ✅");
+          })
           .catch(() => { sel.value = prevStatus; showToast("تعذر تحديث الحالة"); });
       }
     });
-    div.appendChild(titleB); div.appendChild(metaDiv); div.appendChild(sel); listEl.appendChild(div);
+
+    div.appendChild(head);
+    div.appendChild(metaDiv);
+    if (dt) div.appendChild(timeDiv);
+    div.appendChild(sel);
+    listEl.appendChild(div);
   });
 }
 
@@ -1555,15 +1820,18 @@ bind("btnShareSite", shareSite);
 bind("btnOpenLogs", () => requireAdminAuth("متابعة العمولات", openAdminLogsModal));
 bind("btnAdminAuth", handleAdminAuthButton);
 bind("closeLogsBtn", closeLogsModal);
+bind("toggleAdminClicksBtn", toggleAdminClicks);
+bind("syncClicksCounterBtn", syncClicksCounterWithLogs);
+bind("exportCsvBtn", exportCommissionsCSV);
 bind("copyLogsSummaryBtn", () => {
-  const buyLogs = adminLogsCache.filter(x => x && isBuyContactType(x.contactType));
-  const pendingComm = buyLogs.filter(x => x.status === "sold_pending_commission").reduce((sum, x) => sum + calcCommission(x.price), 0);
-  const paidComm = buyLogs.filter(x => x.status === "sold_paid").reduce((sum, x) => sum + calcCommission(x.price), 0);
+  const buyLogs = adminLogsCache.filter(x => x && isBuyContactType(x.contactType) && !isAdminClick(x));
+  const pendingComm = buyLogs.filter(x => x.status === "sold_pending_commission").reduce((sum, x) => sum + calcCommissionExact(x.price), 0);
+  const paidComm = buyLogs.filter(x => x.status === "sold_paid").reduce((sum, x) => sum + calcCommissionExact(x.price), 0);
   const summary = [
     "📊 ملخص عمولات سوقنا (1%)",
-    `إجمالي نقرات الشراء: ${buyLogs.length.toLocaleString("en-US")}`,
-    `عمولات بانتظار التحصيل: ${pendingComm.toLocaleString("en-US")} جنيه`,
-    `عمولات مستلمة: ${paidComm.toLocaleString("en-US")} جنيه`
+    `إجمالي نقرات المستخدمين: ${buyLogs.length.toLocaleString("en-US")}`,
+    `عمولات بانتظار التحصيل: ${pendingComm.toFixed(1)} جنيه`,
+    `عمولات مستلمة: ${paidComm.toFixed(1)} جنيه`
   ].join("\n");
   if (navigator.clipboard?.writeText) navigator.clipboard.writeText(summary).then(() => showToast("تم نسخ ملخص العمولات ✅")).catch(() => fallbackCopy(summary, () => showToast("تم نسخ ملخص العمولات ✅")));
   else fallbackCopy(summary, () => showToast("تم نسخ ملخص العمولات ✅"));
@@ -1593,7 +1861,6 @@ bind("installAppBtn", async () => {
   document.getElementById("installBanner")?.classList.remove("show");
 });
 
-// السحب باللمس لمعرض الصور داخل نافذة العرض
 const galleryWrap = document.getElementById("galleryWrap");
 let touchStartX = 0, touchStartY = 0;
 galleryWrap?.addEventListener("touchstart", (e) => {
