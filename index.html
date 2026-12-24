@@ -418,8 +418,8 @@ const SAVE_TIMEOUT_MS = 15000;
 const POST_COOLDOWN_MS = 45000;
 const PENDING_CLICKS_KEY = "souqna_pending_clicks";
 const FAVORITES_KEY = "souqna_favorites";
-const SW_VERSION = "20261223";
-const PAGE_SIZE = 30;
+const SW_VERSION = "20261224";
+const PAGE_SIZE = 15;
 const SOLD_HIDE_MS = 7 * 24 * 60 * 60 * 1000;
 
 const firebaseConfig = {
@@ -1452,13 +1452,17 @@ function trackAndListenVisits(isAdmin) {
   const visitRef = db.collection("stats").doc("visits");
 
   visitRef.get().then(doc => {
-    if (doc.exists && typeof doc.data().count === "number") setVisitsDisplay(Math.floor(doc.data().count));
+    if (doc.exists && typeof doc.data().count === "number") {
+      setVisitsDisplay(Math.floor(doc.data().count));
+    }
   }).catch(() => {});
 
-  if (!visitsListenerStarted) {
+  if (isAdmin && !visitsListenerStarted) {
     visitsListenerStarted = true;
     visitRef.onSnapshot(doc => {
-      if (doc.exists && typeof doc.data().count === "number") setVisitsDisplay(Math.floor(doc.data().count));
+      if (doc.exists && typeof doc.data().count === "number") {
+        setVisitsDisplay(Math.floor(doc.data().count));
+      }
     }, () => {});
   }
 
@@ -1467,27 +1471,38 @@ function trackAndListenVisits(isAdmin) {
   try { countedInSession = sessionStorage.getItem("souqna_visit_counted") === "1"; } catch (e) {}
   if (!countedInSession && firebase.firestore?.FieldValue) {
     visitCountedInSession = true;
-    visitRef.set({ count: firebase.firestore.FieldValue.increment(1), updatedAtMs: Date.now() }, { merge: true })
-      .then(() => { try { sessionStorage.setItem("souqna_visit_counted", "1"); } catch (e) {} })
-      .catch(() => { visitCountedInSession = false; });
+    visitRef.set(
+      { count: firebase.firestore.FieldValue.increment(1), updatedAtMs: Date.now() },
+      { merge: true }
+    ).then(() => {
+      try { sessionStorage.setItem("souqna_visit_counted", "1"); } catch (e) {}
+    }).catch(() => { visitCountedInSession = false; });
   }
+}
+
+function applyAdsSnapshot(snap) {
+  const docs = [];
+  snap.forEach(doc => { const d = norm({ id: doc.id, ...doc.data() }); if (d) docs.push(d); });
+  hasMoreAds = docs.length > adsLimit;
+  const fromDb = hasMoreAds ? docs.slice(0, adsLimit) : docs;
+  const pendingLocal = ads.filter(a => a.isLocalOnly && String(a.id).startsWith("local_"));
+  ads = sortAdsForDisplay([...fromDb, ...pendingLocal]);
+  saveLocal();
+  checkDeepLinkAd();
+  scheduleRender();
 }
 
 function subscribeAds() {
   if (!db) return;
-  if (typeof adsUnsubscribe === "function") adsUnsubscribe();
+  if (typeof adsUnsubscribe === "function") { adsUnsubscribe(); adsUnsubscribe = null; }
   const fetchLimit = adsLimit + 1;
-  adsUnsubscribe = db.collection("ads").orderBy("createdAtMs", "desc").limit(fetchLimit).onSnapshot(snap => {
-    const docs = [];
-    snap.forEach(doc => { const d = norm({ id: doc.id, ...doc.data() }); if (d) docs.push(d); });
-    hasMoreAds = docs.length > adsLimit;
-    const fromDb = hasMoreAds ? docs.slice(0, adsLimit) : docs;
-    const pendingLocal = ads.filter(a => a.isLocalOnly && String(a.id).startsWith("local_"));
-    ads = sortAdsForDisplay([...fromDb, ...pendingLocal]);
-    saveLocal();
-    checkDeepLinkAd();
-    scheduleRender();
-  }, () => scheduleRender());
+  const q = db.collection("ads").orderBy("createdAtMs", "desc").limit(fetchLimit);
+
+  if (adminUser) {
+    adsUnsubscribe = q.onSnapshot(applyAdsSnapshot, () => scheduleRender());
+  } else {
+    q.get().then(applyAdsSnapshot).catch(() => scheduleRender());
+  }
 }
 
 const bind = (id, fn) => document.getElementById(id)?.addEventListener("click", fn);
@@ -1627,7 +1642,12 @@ subscribeAds();
 
 if (auth) {
   auth.onAuthStateChanged(async (user) => {
-    if (!user) { adminUser = null; stopLogsListeners(); updateAdminAuthUI(); trackAndListenVisits(false); return; }
+    if (!user) {
+      const wasAdmin = Boolean(adminUser);
+      adminUser = null; stopLogsListeners(); updateAdminAuthUI(); trackAndListenVisits(false);
+      if (wasAdmin) subscribeAds();
+      return;
+    }
     const ok = await verifyIsAdmin(user);
     if (!ok) {
       adminUser = null; stopLogsListeners(); updateAdminAuthUI();
@@ -1635,7 +1655,7 @@ if (auth) {
       showToast("هذا الحساب لا يملك صلاحية أدمن مفعّلة");
       trackAndListenVisits(false); return;
     }
-    adminUser = user; updateAdminAuthUI(); flushPendingClicks(); trackAndListenVisits(true);
+    adminUser = user; updateAdminAuthUI(); flushPendingClicks(); trackAndListenVisits(true); subscribeAds();
   });
 } else { trackAndListenVisits(false); }
 
