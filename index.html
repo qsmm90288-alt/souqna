@@ -32,7 +32,7 @@
 <!-- إعدادات التطبيق PWA وGoogle Play -->
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#15803d">
-<link rel="icon" type="image/png" sizes="192x192" href="IMG-20261221-WA0045(2).jpg?v=16">
+<link rel="icon" type="image/jpeg" sizes="192x192" href="IMG-20261221-WA0045(2).jpg?v=16">
 <link rel="apple-touch-icon" href="IMG-20261221-WA0045(2).jpg?v=16">
 
 <!-- بيانات منظمة لمحركات البحث (JSON-LD) -->
@@ -560,8 +560,14 @@ function normalizeArabicSearch(text) {
     .replace(/ئ/g, "ي").replace(/ة/g, "ه").replace(/ود\s+/g, "");
 }
 
+function normalizeDigits(text) {
+  return String(text || "")
+    .replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 1632))
+    .replace(/[۰-۹]/g, d => String(d.charCodeAt(0) - 1776));
+}
+
 function cleanIntPrice(val) {
-  const digits = String(val || "").replace(/[^0-9]/g, "");
+  const digits = normalizeDigits(val).replace(/[^0-9]/g, "");
   return digits ? Number(digits) : 0;
 }
 
@@ -605,6 +611,9 @@ function norm(a) {
     : (a.createdAt && typeof a.createdAt.toMillis === "function") ? a.createdAt.toMillis()
     : (typeof a.createdAt === "number") ? a.createdAt : 0;
 
+  const status = ["available", "reserved", "sold"].includes(a.status) ? a.status : "available";
+  const soldAtMs = typeof a.soldAtMs === "number" ? a.soldAtMs : (status === "sold" ? createdAtMs : 0);
+
   const rawImgs = Array.isArray(a.imgs) ? a.imgs : [];
   const imgs = rawImgs.map(u => String(u || "").trim()).filter(isSecureImgUrl).slice(0, MAX_PHOTOS);
   const candidatePrimary = String(a.img || a.image || a.imageUrl || a.photo || imgs[0] || "").trim();
@@ -618,7 +627,7 @@ function norm(a) {
     city: String(a.city || a.location || a.cityName || a.place || "كل السودان").trim().slice(0, 40),
     phone: String(a.phone || a.whatsapp || a.tel || "").trim().slice(0, 20),
     type: String(a.type || a.category || a.kind || a.section || "أخرى").trim().slice(0, 30),
-    status: ["available", "reserved", "sold"].includes(a.status) ? a.status : "available",
+    status,
     priceMode: a.priceMode === "final" ? "final" : "negotiable",
     payment: String(a.payment || "").trim().slice(0, 40),
     verified: Boolean(a.verified),
@@ -627,7 +636,7 @@ function norm(a) {
     desc: String(a.desc || a.description || a.details || "").trim().slice(0, 600),
     img: primaryImg, imgs: finalImgs,
     clicksCount: Number(a.clicksCount || 0) || 0,
-    createdAtMs, isLocalOnly: Boolean(a.isLocalOnly)
+    createdAtMs, soldAtMs, isLocalOnly: Boolean(a.isLocalOnly)
   };
 }
 
@@ -686,7 +695,7 @@ async function retryPendingLocalAds() {
       const safeImgs = (item.imgs || []).filter(isSecureImgUrl).slice(0, MAX_PHOTOS);
       const payload = {
         title: item.title, price: item.price, city: item.city, phone: item.phone,
-        type: item.type, status: item.status, priceMode: item.priceMode, payment: item.payment,
+        type: item.type, status: item.status, soldAtMs: item.soldAtMs || 0, priceMode: item.priceMode, payment: item.payment,
         verified: Boolean(item.verified), qty: item.qty, condition: item.condition,
         desc: item.desc, img: safeImgs[0] || "", imgs: safeImgs, clicksCount: 0,
         createdAtMs: item.createdAtMs || Date.now(),
@@ -719,8 +728,9 @@ function setAdsCountDisplay(count) {
 
 function normPhone(num) {
   if (!num) return "";
-  const s = String(num).trim().replace(/[^0-9]/g, "");
+  let s = normalizeDigits(num).trim().replace(/[^0-9]/g, "");
   if (!s) return "";
+  if (s.startsWith("00249")) s = s.slice(2);
   if (s.startsWith("249")) return s;
   if (s.startsWith("0")) return "249" + s.slice(1);
   return "249" + s;
@@ -1204,8 +1214,12 @@ async function saveEditedAd() {
       return;
     }
     const finalImgs = uploadRes.urls.filter(isSecureImgUrl).slice(0, MAX_PHOTOS);
+    const prevSoldAtMs = target.soldAtMs || 0;
+    const nextSoldAtMs = status === "sold"
+      ? (target.status === "sold" && prevSoldAtMs ? prevSoldAtMs : Date.now())
+      : 0;
     const updatedFields = {
-      title, price, city, phone, type, status, priceMode, payment, verified,
+      title, price, city, phone, type, status, soldAtMs: nextSoldAtMs, priceMode, payment, verified,
       qty, condition, desc, img: finalImgs[0] || "", imgs: finalImgs,
       createdAtMs: target.createdAtMs || Date.now(), isLocalOnly: false
     };
@@ -1252,7 +1266,8 @@ function render() {
   const nowMs = Date.now();
   const visiblePool = ads.filter(a => {
     if (adminUser) return true;
-    if (a.status === "sold" && a.createdAtMs && (nowMs - a.createdAtMs) > SOLD_HIDE_MS) return false;
+    const soldRefMs = a.soldAtMs || a.createdAtMs || 0;
+    if (a.status === "sold" && soldRefMs && (nowMs - soldRefMs) > SOLD_HIDE_MS) return false;
     return true;
   });
   const sorted = sortAdsForDisplay(visiblePool);
@@ -1399,7 +1414,7 @@ async function publishAd() {
 
   const finalImgs = uploadRes.urls.filter(isSecureImgUrl).slice(0, MAX_PHOTOS);
   const adData = {
-    title, price, city: city || "كل السودان", phone, type, status, priceMode, payment, verified: false,
+    title, price, city: city || "كل السودان", phone, type, status, soldAtMs: status === "sold" ? nowMs : 0, priceMode, payment, verified: false,
     qty, condition, desc, img: finalImgs[0] || "", imgs: finalImgs, clicksCount: 0, createdAtMs: nowMs,
     createdAt: (typeof firebase !== "undefined" && firebase.firestore?.FieldValue) ? firebase.firestore.FieldValue.serverTimestamp() : nowMs
   };
@@ -1555,6 +1570,11 @@ window.addEventListener("beforeinstallprompt", (e) => {
   e.preventDefault();
   deferredInstallPrompt = e;
   document.getElementById("installBanner")?.classList.add("show");
+});
+
+window.addEventListener("online", () => {
+  retryPendingLocalAds();
+  flushPendingClicks();
 });
 
 document.addEventListener("keydown", e => {
