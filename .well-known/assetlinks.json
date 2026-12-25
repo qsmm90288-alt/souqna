@@ -1,8 +1,12 @@
-[{
-      "relation": ["delegate_permission/common.handle_all_urls"],
-      "target": {
-        "namespace": "android_app",
-        "package_name": "io.github.qsmm90288_alt.twa",
-        "sha256_cert_fingerprints": ["E5:17:C2:83:B0:EA:D6:30:DB:CF:89:9C:62:51:5A:F2:DF:72:5E:D2:D0:F6:44:80:B1:B2:76:9C:7C:E6:5A:81"]
-      }
-    }]
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "io.github.qsmm90288_alt.souqna",
+      "sha256_cert_fingerprints": [
+        "78:E0:9C:6C:52:8B:7C:9A:51:2B:EC:77:62:68:26:7D:21:6A:34:37:E4:FE:67:C2:F3:B1:8E:6D:79:EA:31:C1"
+      ]
+    }
+  }
+]
