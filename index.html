@@ -19,21 +19,21 @@
 <meta property="og:description" content="انشر إعلانك مجاناً وتواصل مع البائع مباشرة. ضان، ماعز، بقر، إبل، أعلاف وأدوية بيطرية.">
 <meta property="og:url" content="https://qsmm90288-alt.github.io/souqna/">
 <meta property="og:locale" content="ar_SD">
-<meta property="og:image" content="https://qsmm90288-alt.github.io/souqna/souqna-og.jpg?v=18">
-<meta property="og:image:secure_url" content="https://qsmm90288-alt.github.io/souqna/souqna-og.jpg?v=18">
+<meta property="og:image" content="https://qsmm90288-alt.github.io/souqna/souqna-og.jpg?v=19">
+<meta property="og:image:secure_url" content="https://qsmm90288-alt.github.io/souqna/souqna-og.jpg?v=19">
 <meta property="og:image:type" content="image/jpeg">
 
 <!-- Twitter Card -->
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="سوقنا | بيع وشراء المواشي والأعلاف والأدوية البيطرية">
 <meta name="twitter:description" content="منصة سودانية لبيع وشراء المواشي والأعلاف والأدوية البيطرية بتواصل مباشر وعمولة 1% بعد البيع.">
-<meta name="twitter:image" content="https://qsmm90288-alt.github.io/souqna/souqna-og.jpg?v=18">
+<meta name="twitter:image" content="https://qsmm90288-alt.github.io/souqna/souqna-og.jpg?v=19">
 
 <!-- إعدادات التطبيق PWA وGoogle Play -->
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#15803d">
-<link rel="icon" type="image/jpeg" sizes="192x192" href="IMG-20261221-WA0045(2).jpg?v=16">
-<link rel="apple-touch-icon" href="IMG-20261221-WA0045(2).jpg?v=16">
+<link rel="icon" type="image/jpeg" sizes="192x192" href="icon-192.jpg?v=19">
+<link rel="apple-touch-icon" href="icon-192.jpg?v=19">
 
 <!-- بيانات منظمة لمحركات البحث (JSON-LD) -->
 <script type="application/ld+json">
@@ -86,6 +86,7 @@ header p{margin-top:10px;opacity:.95}
 .red{background:#dc2626;color:#fff}
 .gray{background:#e5e7eb;color:#111}
 .share-btn{background:#0f766e;color:#fff}
+.sold-report-btn{background:#fffbeb;color:#92400e;border:1px solid #f59e0b}
 .admin{background:#fef3c7;margin:0 14px;border-radius:16px;padding:16px;text-align:center;border:1px solid #fde68a}
 .admin b{font-size:20px}
 .admin-actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}
@@ -94,8 +95,10 @@ header p{margin-top:10px;opacity:.95}
 h2.sec{padding:0;text-align:center;font-size:24px}
 .refresh-btn{border:1px solid #d1d5db;background:#fff;color:#111;padding:7px 13px;border-radius:999px;font-size:13px;font-weight:800;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.06)}
 .refresh-btn:disabled{opacity:.6;cursor:not-allowed}
-.search-wrap{padding:0 14px 10px}
+.search-wrap{padding:0 14px 8px}
 .search-wrap input{margin-bottom:0;border-radius:999px;padding:11px 16px;box-shadow:0 2px 8px rgba(0,0,0,.05)}
+.controls-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 14px 10px}
+.controls-row select{margin-bottom:0;padding:10px 12px;border-radius:12px;font-size:13.5px;font-weight:700;background:#fff;border:1px solid #d1d5db;box-shadow:0 2px 6px rgba(0,0,0,.04)}
 .filter-btn{padding:9px 15px;border-radius:999px;border:0;font-weight:800;cursor:pointer;background:#fff;color:#111;box-shadow:0 2px 8px rgba(0,0,0,.07)}
 .filter-btn.active{background:#15803d;color:#fff}
 .type-chip{padding:8px 13px;border-radius:999px;border:1px solid #ddd;background:#fff;font-weight:800;cursor:pointer}
@@ -105,6 +108,11 @@ h2.sec{padding:0;text-align:center;font-size:24px}
 .ad{background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.07);display:flex;flex-direction:column;position:relative}
 .ad.is-sold{opacity:.78}
 .ad img{width:100%;height:148px;object-fit:cover;background:#eee}
+.skeleton-card{background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.05);padding-bottom:12px}
+.skeleton-img{width:100%;height:148px;background:linear-gradient(90deg,#e5e7eb 25%,#f3f4f6 50%,#e5e7eb 75%);background-size:200% 100%;animation:shimmer 1.2s infinite}
+.skeleton-line{height:12px;margin:10px 14px 0;border-radius:8px;background:linear-gradient(90deg,#e5e7eb 25%,#f3f4f6 50%,#e5e7eb 75%);background-size:200% 100%;animation:shimmer 1.2s infinite}
+.skeleton-line.short{width:55%;margin:10px auto 0}
+@keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
 .photo-count-badge{position:absolute;top:8px;left:8px;background:rgba(17,24,39,.78);color:#fff;padding:3px 8px;border-radius:999px;font-size:11px;font-weight:700}
 .fav-btn{position:absolute;bottom:8px;left:8px;width:34px;height:34px;border-radius:999px;border:0;background:rgba(255,255,255,.92);color:#374151;font-size:16px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.16);display:flex;align-items:center;justify-content:center;z-index:2}
 .fav-btn.active{background:#fef08a;color:#92400e}
@@ -244,6 +252,16 @@ footer{padding:12px 16px 6px}
 <div class="search-wrap">
   <input id="searchInput" type="search" placeholder="ابحث بالاسم أو المدينة (مثال: الكاملين، مدني، ضان)...">
 </div>
+<div class="controls-row">
+  <select id="cityFilter" aria-label="تصفية حسب المدينة">
+    <option value="">📍 كل المدن</option>
+  </select>
+  <select id="sortSelect" aria-label="ترتيب الإعلانات">
+    <option value="newest">🕒 الأحدث أولاً</option>
+    <option value="price_asc">💵 الأقل سعراً</option>
+    <option value="price_desc">💎 الأعلى سعراً</option>
+  </select>
+</div>
 <div id="filters" style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:0 14px 12px">
 <button class="filter-btn active" type="button" data-filter="الكل">الكل</button>
 <button class="filter-btn" type="button" data-filter="متاح">🟢 متاح فقط</button>
@@ -257,7 +275,7 @@ footer{padding:12px 16px 6px}
 <button class="filter-btn" type="button" data-filter="أخرى">أخرى</button>
 </div>
 <div id="ads"></div>
-<div id="noAds" style="text-align:center;color:#777;padding:14px">لسه مافي إعلانات، كن أول واحد يعرض 👆</div>
+<div id="noAds" style="text-align:center;color:#777;padding:14px;display:none">لسه مافي إعلانات، كن أول واحد يعرض 👆</div>
 <div class="load-more-wrap" id="loadMoreWrap" style="display:none">
   <button type="button" class="btn gray" id="loadMoreBtn">⬇️ عرض المزيد من الإعلانات</button>
 </div>
@@ -268,14 +286,14 @@ footer{padding:12px 16px 6px}
 <input id="fPrice" type="number" min="1" step="1" inputmode="numeric" placeholder="السعر بالجنيه - مثال: 520000">
 <div class="price-hint" id="fPriceHint"></div>
 <input id="fCity" maxlength="40" placeholder="المدينة - مثال: الكاملين، الخرطوم، مدني...">
-<input id="fPhone" type="tel" dir="rtl" maxlength="16" placeholder="رقم واتسابك - مثال: 09123456789">
-<div class="field-note">الصيغة المقبولة: 09... أو 249... لتشغيل رابط الواتساب مباشرة</div>
+<input id="fPhone" type="tel" dir="rtl" maxlength="14" placeholder="رقم واتسابك - مثال: 0912345678">
+<div class="field-note">الصيغة المقبولة: 10 أرقام تبدأ بـ 09 أو 01 (أو 249...)</div>
 
 <div id="imgBtn">📷 اختار صور من الاستديو (حتى صورتين)</div>
 <input type="file" id="imgInput" accept="image/*" multiple style="display:none">
 <div id="previewGrid" class="preview-grid"></div>
 
-<label style="display:block;font-weight:800;margin-bottom:8px">نوع العرض:</label>
+<label style="display:block;font-weight:800;margin-bottom:8px">نوع العرض (إلزامي):</label>
 <div id="typeChips" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
 <button class="type-chip" type="button" data-type="ضان">🐑 ضان</button>
 <button class="type-chip" type="button" data-type="ماعز">🐐 ماعز</button>
@@ -340,6 +358,7 @@ footer{padding:12px 16px 6px}
       <button type="button" class="btn yellow" id="modalFavBtn">⭐ حفظ في المفضلة</button>
       <button type="button" class="btn share-btn" id="shareAdBtn">📤 مشاركة الإعلان في واتساب</button>
       <button type="button" class="btn gray" id="copyPhoneBtn">📋 نسخ رقم البائع</button>
+      <a class="btn sold-report-btn" id="markSoldReportBtn" href="#" target="_blank" rel="noopener noreferrer">🤝 تم البيع؟ أبلغ الإدارة للعمولة (1%)</a>
       <a class="btn gray" id="reportAdBtn" href="#" target="_blank" rel="noopener noreferrer">🚩 إبلاغ عن مخالفة</a>
       <button type="button" class="btn black" id="closeModalBtn">إغلاق</button>
       <p class="safety-note">تنبيه: عاين الحلال أو السلعة وتأكد من شروط التوصيل والدفع قبل التحويل. يُفضّل إبلاغ الإدارة لتحديث الحالة إلى «مباع» بعد البيع.</p>
@@ -379,7 +398,7 @@ footer{padding:12px 16px 6px}
       <input id="eTitle" maxlength="90" placeholder="عنوان العرض">
       <input id="ePrice" type="number" min="1" step="1" inputmode="numeric" placeholder="السعر بالجنيه">
       <input id="eCity" maxlength="40" placeholder="المدينة">
-      <input id="ePhone" type="tel" dir="rtl" maxlength="16" placeholder="رقم الواتساب">
+      <input id="ePhone" type="tel" dir="rtl" maxlength="14" placeholder="رقم الواتساب - مثال: 0912345678">
       <input id="eType" maxlength="30" placeholder="النوع">
       <select id="eStatus">
         <option value="available">🟢 متاح للبيع</option>
@@ -457,7 +476,7 @@ const PENDING_CLICKS_KEY = "souqna_pending_clicks";
 const FAVORITES_KEY = "souqna_favorites";
 const ADMIN_CLICKS_TOGGLE_KEY = "souqna_show_admin_clicks";
 const DUPLICATE_WINDOW_MS = 5 * 60 * 1000;
-const SW_VERSION = "20261224-3";
+const SW_VERSION = "20261225-1";
 const PAGE_SIZE = 15;
 const SOLD_HIDE_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -473,6 +492,7 @@ const firebaseConfig = {
 
 let auth = null, db = null, adminUser = null, visitsListenerStarted = false, visitCountedInSession = false;
 let deepLinkHandled = false, adsLimit = PAGE_SIZE, hasMoreAds = false, adsUnsubscribe = null, deferredInstallPrompt = null;
+let isLoadingAds = true;
 
 try {
   if (typeof firebase !== "undefined") {
@@ -511,7 +531,8 @@ const PLACEHOLDER_IMG = "data:image/svg+xml;charset=UTF-8," + encodeURIComponent
   '</svg>'
 );
 
-let ads = [], visits = 0, curFilter = "الكل", searchQuery = "";
+let ads = [], visits = 0, curFilter = "الكل", curCity = "", curSort = "newest", searchQuery = "";
+let selectedTypeChip = false;
 let favoriteIds = new Set();
 let currentImgs = [], editingId = "", editingImgs = [], isSavingEdit = false;
 let pendingAuthAction = null, pendingDeleteId = "", currentModalAd = null;
@@ -684,8 +705,36 @@ function sortAdsForDisplay(list) {
     const aSold = a.status === "sold" ? 1 : 0;
     const bSold = b.status === "sold" ? 1 : 0;
     if (aSold !== bSold) return aSold - bSold;
+    if (curSort === "price_asc") {
+      return (cleanIntPrice(a.price) || Number.MAX_SAFE_INTEGER) - (cleanIntPrice(b.price) || Number.MAX_SAFE_INTEGER);
+    }
+    if (curSort === "price_desc") {
+      return cleanIntPrice(b.price) - cleanIntPrice(a.price);
+    }
     return (b.createdAtMs || 0) - (a.createdAtMs || 0);
   });
+}
+
+function updateCityFilterOptions(pool) {
+  const select = document.getElementById("cityFilter");
+  if (!select) return;
+  const cities = Array.from(new Set(
+    pool.map(a => String(a.city || "").trim()).filter(c => c && c !== "كل السودان")
+  )).sort((a, b) => a.localeCompare(b, "ar"));
+
+  const prev = curCity;
+  select.innerHTML = '<option value="">📍 كل المدن</option>';
+  cities.forEach(c => {
+    const opt = document.createElement("option");
+    opt.value = c;
+    opt.textContent = c;
+    if (c === prev) opt.selected = true;
+    select.appendChild(opt);
+  });
+  if (prev && !cities.includes(prev)) {
+    curCity = "";
+    select.value = "";
+  }
 }
 
 function loadLocal() {
@@ -783,11 +832,6 @@ function formatDisplayPhone(num) {
 function isValidSudanPhone(num) {
   const p = normPhone(num);
   return /^249[19]\d{8}$/.test(p);
-}
-
-function calcCommission(priceStr) {
-  const num = cleanIntPrice(priceStr);
-  return num > 0 ? Math.round(num * COMMISSION_RATE) : 0;
 }
 
 function calcCommissionExact(priceStr) {
@@ -905,7 +949,6 @@ function isBuyContactType(contactType) {
   return ["whatsapp", "call", "buy_click"].includes(contactType);
 }
 
-// === دوال متابعة العمولات والإدارة ===
 function isAdminClick(item = {}) {
   if (!item) return false;
   if (item.isAdmin === true || item.role === "admin" || item.source === "admin_test") return true;
@@ -1055,7 +1098,6 @@ function trackContactClick(ad, contactType = "whatsapp", source = "card") {
     status: "pending"
   };
 
-  // زيادة العداد تتم فقط بعد نجاح حفظ المستند لمنع فرق 170 و171
   db.collection("contact_logs").add(logDoc)
     .then(() => {
       if (firebase.firestore?.FieldValue) {
@@ -1346,6 +1388,7 @@ function goToSell() {
 
 function pickType(tp, btn) {
   const customInput = document.getElementById("fType");
+  selectedTypeChip = true;
   document.querySelectorAll(".type-chip").forEach(c => c.classList.remove("selected"));
   if (btn) btn.classList.add("selected");
   if (tp === "أخرى") { customInput.style.display = "block"; customInput.value = ""; customInput.focus(); }
@@ -1423,6 +1466,11 @@ function viewAd(ad) {
   document.getElementById("mWA").href = buildSellerWhatsAppUrl(ad);
   const wnum = normPhone(ad.phone);
   document.getElementById("mCall").href = wnum ? `tel:+${wnum}` : `tel:+${ADMIN_PHONE}`;
+
+  const comm = calcCommissionExact(ad.price);
+  const soldReportMsg = `سلام عليكم، تم بيع إعلاني في سوقنا:\nالعنوان: ${ad.title}\nالسعر: ${formatPrice(ad.price)} جنيه\nعمولة 1%: ${Math.round(comm).toLocaleString("en-US")} جنيه\nأرجو تحديث الحالة إلى مباع وتزويدي ببيانات التحويل.`;
+  document.getElementById("markSoldReportBtn").href = `https://api.whatsapp.com/send?phone=${ADMIN_PHONE}&text=${encodeURIComponent(soldReportMsg)}`;
+
   const reportMsg = `سلام عليكم، بلاغ عن إعلان في سوقنا:\nالعنوان: ${ad.title}\nالرابط: ${buildShareUrl(ad.id)}`;
   document.getElementById("reportAdBtn").href = `https://api.whatsapp.com/send?phone=${ADMIN_PHONE}&text=${encodeURIComponent(reportMsg)}`;
   document.getElementById("copyPhoneBtn").textContent = "📋 نسخ رقم البائع";
@@ -1546,8 +1594,26 @@ function matchesFilter(ad, filterVal) {
   return aNorm === fNorm;
 }
 
+function renderSkeletons(box) {
+  box.innerHTML = "";
+  for (let i = 0; i < 4; i++) {
+    const sk = document.createElement("div");
+    sk.className = "skeleton-card";
+    sk.innerHTML = '<div class="skeleton-img"></div><div class="skeleton-line"></div><div class="skeleton-line short"></div>';
+    box.appendChild(sk);
+  }
+}
+
 function render() {
   const box = document.getElementById("ads");
+  const no = document.getElementById("noAds");
+
+  if (isLoadingAds && !ads.length) {
+    renderSkeletons(box);
+    no.style.display = "none";
+    return;
+  }
+
   const nowMs = Date.now();
   const visiblePool = ads.filter(a => {
     if (adminUser) return true;
@@ -1555,21 +1621,25 @@ function render() {
     if (a.status === "sold" && soldRefMs && (nowMs - soldRefMs) > SOLD_HIDE_MS) return false;
     return true;
   });
+
+  updateCityFilterOptions(visiblePool);
   const sorted = sortAdsForDisplay(visiblePool);
   setAdsCountDisplay(sorted.length);
   updatePendingBar();
 
   const q = normalizeArabicSearch(searchQuery.trim());
+  const cityNorm = normalizeArabicSearch(curCity.trim());
   const list = sorted.filter(a => {
     if (!matchesFilter(a, curFilter)) return false;
+    if (cityNorm && normalizeArabicSearch(a.city) !== cityNorm) return false;
     if (!q) return true;
     return normalizeArabicSearch([a.title, a.city, a.type, a.qty, a.condition, a.payment, a.desc].join(" ")).includes(q);
   });
 
-  const no = document.getElementById("noAds");
   no.style.display = list.length ? "none" : "block";
   no.innerText = list.length ? "" : (
     q ? `مافي نتائج مطابقة لـ «${searchQuery.trim()}»` :
+    curCity ? `مافي إعلانات معروضة في ${curCity} حالياً` :
     curFilter === "متاح" ? "مافي إعلانات متاحة حالياً" :
     curFilter === "المفضلة" ? "لسه ما أضفت إعلانات للمفضلة ⭐" :
     (curFilter === "الكل" ? "لسه مافي إعلانات، كن أول واحد يعرض 👆" : `مافي إعلانات في قسم ${curFilter} لسه`)
@@ -1649,12 +1719,14 @@ function scheduleRender() { clearTimeout(renderTimer); renderTimer = setTimeout(
 
 function resetSellForm() {
   document.getElementById("sellForm").reset();
-  currentImgs = []; updatePriceHint(); renderPreviewGrid("previewGrid", [], () => {});
+  currentImgs = []; selectedTypeChip = false; updatePriceHint(); renderPreviewGrid("previewGrid", [], () => {});
   const customType = document.getElementById("fType");
   if (customType) { customType.style.display = "none"; customType.value = ""; }
   document.getElementById("extraPanel")?.classList.remove("open");
   document.querySelectorAll(".type-chip").forEach(c => c.classList.remove("selected"));
-  curFilter = "الكل";
+  curFilter = "الكل"; curCity = ""; curSort = "newest";
+  const cf = document.getElementById("cityFilter"); if (cf) cf.value = "";
+  const ss = document.getElementById("sortSelect"); if (ss) ss.value = "newest";
   document.querySelectorAll(".filter-btn").forEach(c => c.classList.remove("active"));
   document.querySelector('.filter-btn[data-filter="الكل"]')?.classList.add("active");
 }
@@ -1679,7 +1751,7 @@ async function publishAd() {
   const price = priceNum ? String(priceNum) : "";
   const city = document.getElementById("fCity").value.trim();
   const phone = document.getElementById("fPhone").value.trim();
-  const type = document.getElementById("fType").value.trim() || "أخرى";
+  const type = document.getElementById("fType").value.trim();
   const status = document.getElementById("fStatus").value || "available";
   const priceMode = document.getElementById("fPriceMode").value === "final" ? "final" : "negotiable";
   const payment = document.getElementById("fPayment").value.trim();
@@ -1689,6 +1761,11 @@ async function publishAd() {
 
   if (!title || !priceNum || !phone) { showToast("اكتب العنوان والسعر الصحيح ورقم الواتساب"); return; }
   if (!isValidSudanPhone(phone)) { showToast("أدخل رقم واتساب سوداني صحيح (مثال: 0912345678)"); return; }
+  if (!selectedTypeChip || !type) {
+    showToast("اختار نوع العرض أولاً (ضان، ماعز، بقر، إبل...)");
+    document.getElementById("typeChips")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    return;
+  }
 
   btn.disabled = true;
   btn.textContent = currentImgs.length ? "جارٍ رفع الصور..." : "جارٍ النشر...";
@@ -1770,6 +1847,7 @@ function trackAndListenVisits(isAdmin) {
 }
 
 function applyAdsSnapshot(snap) {
+  isLoadingAds = false;
   const docs = [];
   snap.forEach(doc => { const d = norm({ id: doc.id, ...doc.data() }); if (d) docs.push(d); });
   hasMoreAds = docs.length > adsLimit;
@@ -1782,14 +1860,14 @@ function applyAdsSnapshot(snap) {
 }
 
 function subscribeAds(showFeedback = false) {
-  if (!db) return;
+  if (!db) { isLoadingAds = false; render(); return; }
   if (typeof adsUnsubscribe === "function") { adsUnsubscribe(); adsUnsubscribe = null; }
   const fetchLimit = adsLimit + 1;
   const q = db.collection("ads").orderBy("createdAtMs", "desc").limit(fetchLimit);
   const refreshBtn = document.getElementById("btnRefreshAds");
 
   if (adminUser) {
-    adsUnsubscribe = q.onSnapshot(applyAdsSnapshot, () => scheduleRender());
+    adsUnsubscribe = q.onSnapshot(applyAdsSnapshot, () => { isLoadingAds = false; scheduleRender(); });
     if (showFeedback) showToast("المتصفح متصل بالتحديث المباشر ✅");
   } else {
     if (refreshBtn) { refreshBtn.disabled = true; refreshBtn.textContent = "⏳..."; }
@@ -1799,6 +1877,7 @@ function subscribeAds(showFeedback = false) {
         if (showFeedback) showToast("تم تحديث الإعلانات ✅");
       })
       .catch(() => {
+        isLoadingAds = false;
         scheduleRender();
         if (showFeedback) showToast("تعذر التحديث الآن");
       })
@@ -1883,6 +1962,8 @@ galleryWrap?.addEventListener("touchend", (e) => {
 
 document.getElementById("fPrice")?.addEventListener("input", updatePriceHint);
 document.getElementById("searchInput")?.addEventListener("input", e => { searchQuery = e.target.value || ""; render(); });
+document.getElementById("cityFilter")?.addEventListener("change", e => { curCity = e.target.value || ""; render(); });
+document.getElementById("sortSelect")?.addEventListener("change", e => { curSort = e.target.value || "newest"; render(); });
 document.getElementById("mWA")?.addEventListener("click", () => { if (currentModalAd) trackContactClick(currentModalAd, "whatsapp", "modal"); });
 document.getElementById("mCall")?.addEventListener("click", () => { if (currentModalAd) trackContactClick(currentModalAd, "call", "modal"); });
 document.getElementById("authPassword")?.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); submitAdminAuth(); } });
@@ -1939,6 +2020,7 @@ document.getElementById("editImgInput")?.addEventListener("change", function () 
 
 loadFavorites();
 loadLocal();
+if (ads.length) isLoadingAds = false;
 applyUrlQueryParams();
 render();
 checkDeepLinkAd();
