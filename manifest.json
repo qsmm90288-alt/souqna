@@ -1,21 +1,26 @@
 {
   "name": "سوقنا",
   "short_name": "سوقنا",
+  "description": "منصة سوقنا لبيع وشراء المواشي والأعلاف والأدوية البيطرية في السودان",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#144226",
-  "theme_color": "#144226",
+  "theme_color": "#15803d",
+  "dir": "rtl",
+  "lang": "ar",
   "icons": [
     {
-      "src": "./IMG-20261221-WA0045(2).jpg?v=14",
+      "src": "./IMG-20261221-WA0053.jpg",
       "sizes": "192x192",
-      "type": "image/png"
+      "type": "image/jpeg",
+      "purpose": "any"
     },
     {
-      "src": "./IMG-20261221-WA0045(2).jpg?v=14",
+      "src": "./1797782876154.jpg",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/jpeg",
+      "purpose": "any maskable"
     }
   ]
 }
