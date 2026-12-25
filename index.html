@@ -19,21 +19,21 @@
 <meta property="og:description" content="انشر إعلانك مجاناً وتواصل مع البائع مباشرة. ضان، ماعز، بقر، إبل، أعلاف وأدوية بيطرية.">
 <meta property="og:url" content="https://qsmm90288-alt.github.io/souqna/">
 <meta property="og:locale" content="ar_SD">
-<meta property="og:image" content="https://qsmm90288-alt.github.io/souqna/souqna-og.jpg?v=19">
-<meta property="og:image:secure_url" content="https://qsmm90288-alt.github.io/souqna/souqna-og.jpg?v=19">
+<meta property="og:image" content="https://qsmm90288-alt.github.io/souqna/icon-512.jpg">
+<meta property="og:image:secure_url" content="https://qsmm90288-alt.github.io/souqna/icon-512.jpg">
 <meta property="og:image:type" content="image/jpeg">
 
 <!-- Twitter Card -->
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="سوقنا | بيع وشراء المواشي والأعلاف والأدوية البيطرية">
 <meta name="twitter:description" content="منصة سودانية لبيع وشراء المواشي والأعلاف والأدوية البيطرية بتواصل مباشر وعمولة 1% بعد البيع.">
-<meta name="twitter:image" content="https://qsmm90288-alt.github.io/souqna/souqna-og.jpg?v=19">
+<meta name="twitter:image" content="https://qsmm90288-alt.github.io/souqna/icon-512.jpg">
 
 <!-- إعدادات التطبيق PWA وGoogle Play -->
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#15803d">
-<link rel="icon" type="image/jpeg" sizes="192x192" href="icon-192.jpg?v=19">
-<link rel="apple-touch-icon" href="icon-192.jpg?v=19">
+<link rel="icon" type="image/jpeg" sizes="192x192" href="icon-192.jpg">
+<link rel="apple-touch-icon" href="icon-192.jpg">
 
 <!-- بيانات منظمة لمحركات البحث (JSON-LD) -->
 <script type="application/ld+json">
@@ -476,7 +476,6 @@ const PENDING_CLICKS_KEY = "souqna_pending_clicks";
 const FAVORITES_KEY = "souqna_favorites";
 const ADMIN_CLICKS_TOGGLE_KEY = "souqna_show_admin_clicks";
 const DUPLICATE_WINDOW_MS = 5 * 60 * 1000;
-const SW_VERSION = "20261225-1";
 const PAGE_SIZE = 15;
 const SOLD_HIDE_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -2049,7 +2048,7 @@ if (auth) {
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register(`./sw.js?v=${SW_VERSION}`).catch(() => {});
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
   });
 }
 </script>
