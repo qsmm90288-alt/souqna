@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -54,12 +55,14 @@
 
 <style>
 *{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,Arial}
-body{background:#f6f1e7;color:#111;padding-bottom:calc(32px + env(safe-area-inset-bottom))}
+body{background:#f6f1e7;color:#111;padding-bottom:calc(44px + env(safe-area-inset-bottom))}
 header{background:linear-gradient(135deg,#15803d,#166534);color:#fff;text-align:center;padding:28px 16px 22px;border-radius:0 0 24px 24px}
 header h1{font-size:32px}
 header p{margin-top:10px;opacity:.95}
 .badges{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:16px}
 .badges span{background:#fff;color:#111;padding:8px 12px;border-radius:999px;font-size:13px;font-weight:700}
+.offline-bar{display:none;margin:12px 14px 0;background:#fee2e2;border:1px solid #fca5a5;color:#991b1b;padding:11px 14px;border-radius:14px;text-align:center;font-size:13px;font-weight:800}
+.offline-bar.show{display:block}
 .install-banner{display:none;margin:12px 14px 0;background:#111827;color:#fff;padding:12px 14px;border-radius:14px;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .install-banner.show{display:flex}
 .install-banner button{border:0;background:#facc15;color:#111;padding:8px 14px;border-radius:10px;font-weight:800;cursor:pointer}
@@ -191,7 +194,7 @@ input,select,textarea{width:100%;padding:13px;border:1px solid #ddd;border-radiu
 .log-item select{margin-top:8px;margin-bottom:0;padding:8px;font-size:13px}
 #toast{position:fixed;bottom:calc(18px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%) translateY(90px);background:#111827;color:#fff;padding:11px 18px;border-radius:999px;font-size:13.5px;font-weight:700;z-index:200;opacity:0;transition:.25s;box-shadow:0 8px 24px rgba(0,0,0,.22);max-width:92vw;text-align:center}
 #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
-footer{padding:12px 16px 6px}
+footer{padding:12px 16px 14px}
 </style>
 
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-GXVXFE4VSY"></script>
@@ -213,6 +216,8 @@ footer{padding:12px 16px 6px}
 <div class="badges"><span>✅ النشر مجاني</span><span>💰 عمولة 1% بعد البيع</span><span>⚡ تواصل مباشر</span></div>
 </header>
 
+<div class="offline-bar" id="offlineBar">⚠️ أنت غير متصل بالإنترنت — يمكنك تصفح الإعلانات المحفوظة أو حفظ إعلانك محلياً.</div>
+
 <div class="install-banner" id="installBanner">
   <span>📲 ثبّت تطبيق سوقنا على هاتفك للوصول السريع</span>
   <button type="button" id="installAppBtn">تثبيت الآن</button>
@@ -230,7 +235,7 @@ footer{padding:12px 16px 6px}
 
 <div class="grid">
 <div class="card"><h3>💰 عايز تبيع؟</h3><p>انشر إعلانك مجاناً في دقيقة</p><button class="btn yellow" type="button" id="btnSell">+ أضف إعلانك</button></div>
-<div class="card"><h3>🛒 عايز تشتري؟</h3><p>اتواصل مع البائع طوالي</p><button class="btn green" type="button" id="btnBrowse">↓ صفح الإعلانات</button></div>
+<div class="card"><h3>🛒 عايز تشتري؟</h3><p>تواصل مع البائع مباشرة</p><button class="btn green" type="button" id="btnBrowse">↓ تصفح الإعلانات</button></div>
 <div class="card"><h3>🛡️ ضمان سوقنا</h3><p>عمولة 1% بعد إتمام البيع فقط</p><a class="btn green2" id="btnAdminTop" href="https://api.whatsapp.com/send?phone=249914212487&text=%D8%B3%D9%84%D8%A7%D9%85%20%D8%B9%D9%84%D9%8A%D9%83%D9%85%D8%8C%20%D8%A7%D8%B3%D8%AA%D9%81%D8%B3%D8%A7%D8%B1%20%D8%B9%D9%86%20%D8%B6%D9%85%D8%A7%D9%86%20%D8%B3%D9%88%D9%82%D9%86%D8%A7" target="_blank" rel="noopener noreferrer">واتس الإدارة</a></div>
 <div class="card"><h3>🚚 توصيل؟</h3><p>نسق مع البائع مباشرة</p><a class="btn black" id="btnDelivery" href="https://api.whatsapp.com/send?phone=249914212487&text=%D8%B3%D9%84%D8%A7%D9%85%20%D8%B9%D9%84%D9%8A%D9%83%D9%85%D8%8C%20%D8%A8%D8%B3%D8%A7%D9%84%20%D8%B9%D9%86%20%D8%A7%D9%84%D8%AA%D9%88%D8%B5%D9%8A%D9%84" target="_blank" rel="noopener noreferrer">اسأل عن التوصيل</a></div>
 </div>
@@ -509,6 +514,12 @@ function showToast(msg) {
   el.classList.add("show");
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => el.classList.remove("show"), 3400);
+}
+
+function updateNetworkStatusBar() {
+  const bar = document.getElementById("offlineBar");
+  if (!bar) return;
+  bar.classList.toggle("show", navigator.onLine === false);
 }
 
 function sendAnalyticsEvent(eventName, params = {}) {
@@ -1973,9 +1984,17 @@ window.addEventListener("beforeinstallprompt", (e) => {
   document.getElementById("installBanner")?.classList.add("show");
 });
 
+window.addEventListener("offline", () => {
+  updateNetworkStatusBar();
+  showToast("انقطع الاتصال بالإنترنت");
+});
+
 window.addEventListener("online", () => {
+  updateNetworkStatusBar();
   retryPendingLocalAds();
   flushPendingClicks();
+  subscribeAds();
+  showToast("عاد الاتصال بالإنترنت ✅");
 });
 
 document.addEventListener("keydown", e => {
@@ -2017,6 +2036,7 @@ function handleMultiPhotoInput(inputEl, targetList, gridId, onRefresh) {
 document.getElementById("imgInput")?.addEventListener("change", function () { handleMultiPhotoInput(this, currentImgs, "previewGrid"); });
 document.getElementById("editImgInput")?.addEventListener("change", function () { handleMultiPhotoInput(this, editingImgs, "editPreviewGrid", refreshEditPreviewGrid); });
 
+updateNetworkStatusBar();
 loadFavorites();
 loadLocal();
 if (ads.length) isLoadingAds = false;
@@ -2054,3 +2074,4 @@ if ("serviceWorker" in navigator) {
 </script>
 </body>
 </html>
+```
