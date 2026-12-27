@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -98,8 +97,9 @@ header p{margin-top:10px;opacity:.95}
 h2.sec{padding:0;text-align:center;font-size:24px}
 .refresh-btn{border:1px solid #d1d5db;background:#fff;color:#111;padding:7px 13px;border-radius:999px;font-size:13px;font-weight:800;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.06)}
 .refresh-btn:disabled{opacity:.6;cursor:not-allowed}
-.search-wrap{padding:0 14px 8px}
-.search-wrap input{margin-bottom:0;border-radius:999px;padding:11px 16px;box-shadow:0 2px 8px rgba(0,0,0,.05)}
+.search-wrap{padding:0 14px 8px;display:flex;gap:8px;align-items:center}
+.search-wrap input{margin-bottom:0;border-radius:999px;padding:11px 16px;box-shadow:0 2px 8px rgba(0,0,0,.05);flex:1}
+.alert-btn{border:1px solid #15803d;background:#f0fdf4;color:#166534;padding:10px 13px;border-radius:999px;font-size:12.5px;font-weight:800;cursor:pointer;white-space:nowrap}
 .controls-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 14px 10px}
 .controls-row select{margin-bottom:0;padding:10px 12px;border-radius:12px;font-size:13.5px;font-weight:700;background:#fff;border:1px solid #d1d5db;box-shadow:0 2px 6px rgba(0,0,0,.04)}
 .filter-btn{padding:9px 15px;border-radius:999px;border:0;font-weight:800;cursor:pointer;background:#fff;color:#111;box-shadow:0 2px 8px rgba(0,0,0,.07)}
@@ -224,7 +224,7 @@ footer{padding:12px 16px 14px}
 </div>
 
 <div class="stats-bar">
-  <div class="stat-box"><small>📦 عدد المعروض</small><b id="adsCount">0</b></div>
+  <div class="stat-box"><small>📦 إجمالي المعروض</small><b id="adsCount">0</b></div>
   <div class="stat-box"><small>👥 عدد الزوار</small><b id="visitsCount">0</b></div>
 </div>
 
@@ -256,6 +256,7 @@ footer{padding:12px 16px 14px}
 </div>
 <div class="search-wrap">
   <input id="searchInput" type="search" placeholder="ابحث بالاسم أو المدينة (مثال: الكاملين، مدني، ضان)...">
+  <button type="button" class="alert-btn" id="btnPriceAlert">🔔 أبلغني</button>
 </div>
 <div class="controls-row">
   <select id="cityFilter" aria-label="تصفية حسب المدينة">
@@ -356,6 +357,7 @@ footer{padding:12px 16px 14px}
       <div class="tags-wrap" id="mTags"></div>
       <p id="mMeta"></p>
       <p id="mTime" style="font-size:12px;color:#777;margin-top:3px"></p>
+      <p id="mViews" style="font-size:12px;color:#1d4ed8;font-weight:700;margin-top:2px"></p>
       <p id="mExtra" style="margin:6px 0;color:#15803d;font-weight:700;font-size:13px"></p>
       <p id="mDesc" style="margin:8px 0;color:#444"></p>
       <a class="btn green2" id="mWA" href="https://api.whatsapp.com/send?phone=249914212487" target="_blank" rel="noopener noreferrer">واتساب البائع 💬</a>
@@ -472,8 +474,10 @@ const SITE_URL = "https://qsmm90288-alt.github.io/souqna/";
 const KNOWN_TYPES = ["ضان", "ماعز", "بقر", "إبل", "أعلاف", "أدوية بيطرية"];
 const MAX_PHOTOS = 2;
 const MAX_FILE_BYTES = 8 * 1024 * 1024;
-const IMGBB_API_KEY = "f3e8b52ba535627343eee3947608be67";
+const MAX_LOCAL_ADS = 50;
+// يُفضّل ربط UPLOAD_PROXY_URL بـ Cloudflare Worker لإخفاء مفتاح ImgBB عن المتصفح
 const UPLOAD_PROXY_URL = "";
+const IMGBB_API_KEY = UPLOAD_PROXY_URL ? "" : "f3e8b52ba535627343eee3947608be67";
 const UPLOAD_TIMEOUT_MS = 45000;
 const SAVE_TIMEOUT_MS = 15000;
 const POST_COOLDOWN_MS = 45000;
@@ -496,7 +500,7 @@ const firebaseConfig = {
 
 let auth = null, db = null, adminUser = null, visitsListenerStarted = false, visitCountedInSession = false;
 let deepLinkHandled = false, adsLimit = PAGE_SIZE, hasMoreAds = false, adsUnsubscribe = null, deferredInstallPrompt = null;
-let isLoadingAds = true;
+let isLoadingAds = true, totalAdsCount = 0;
 
 try {
   if (typeof firebase !== "undefined") {
@@ -706,6 +710,7 @@ function norm(a) {
     desc: String(a.desc || a.description || a.details || "").trim().slice(0, 600),
     img: primaryImg, imgs: finalImgs,
     clicksCount: Number(a.clicksCount || 0) || 0,
+    viewsCount: Number(a.viewsCount || 0) || 0,
     createdAtMs, soldAtMs, isLocalOnly: Boolean(a.isLocalOnly)
   };
 }
@@ -760,11 +765,13 @@ function loadLocal() {
 
 function saveLocal() {
   try {
-    const safeAds = ads.map(a => {
+    const pending = ads.filter(a => a.isLocalOnly && String(a.id).startsWith("local_"));
+    const cloud = ads.filter(a => !(a.isLocalOnly && String(a.id).startsWith("local_"))).slice(0, MAX_LOCAL_ADS);
+    const merged = [...pending, ...cloud].slice(0, MAX_LOCAL_ADS).map(a => {
       const safeImgs = (a.imgs || []).filter(isSecureImgUrl).slice(0, MAX_PHOTOS);
       return { ...a, img: safeImgs[0] || "", imgs: safeImgs };
     });
-    localStorage.setItem("souqna_ads", JSON.stringify(safeAds));
+    localStorage.setItem("souqna_ads", JSON.stringify(merged));
   } catch (e) {}
 }
 
@@ -795,7 +802,7 @@ async function retryPendingLocalAds() {
         title: item.title, price: item.price, city: item.city, phone: item.phone,
         type: item.type, status: item.status, soldAtMs: item.soldAtMs || 0, priceMode: item.priceMode, payment: item.payment,
         verified: Boolean(item.verified), qty: item.qty, condition: item.condition,
-        desc: item.desc, img: safeImgs[0] || "", imgs: safeImgs, clicksCount: 0,
+        desc: item.desc, img: safeImgs[0] || "", imgs: safeImgs, clicksCount: 0, viewsCount: 0,
         createdAtMs: item.createdAtMs || Date.now(),
         createdAt: firebase.firestore?.FieldValue ? firebase.firestore.FieldValue.serverTimestamp() : Date.now()
       };
@@ -806,6 +813,7 @@ async function retryPendingLocalAds() {
     } catch (e) { console.error("Retry local ad failed:", e); }
   }
   saveLocal(); render();
+  if (uploaded > 0) refreshTotalAdsCount();
   if (btn) { btn.disabled = false; btn.textContent = "🔄 إعادة رفع الآن"; }
   showToast(uploaded ? `تم رفع ${uploaded} إعلان للسحابة ✅` : "تعذر الرفع، جرّب لاحقاً");
 }
@@ -822,6 +830,17 @@ function setVisitsDisplay(val) {
 function setAdsCountDisplay(count) {
   const el = document.getElementById("adsCount");
   if (el) el.textContent = Number(count || 0).toLocaleString("en-US");
+}
+
+async function refreshTotalAdsCount() {
+  if (!db) return;
+  try {
+    if (typeof db.collection("ads").count === "function") {
+      const snap = await db.collection("ads").count().get();
+      totalAdsCount = snap.data().count || 0;
+      setAdsCountDisplay(totalAdsCount);
+    }
+  } catch (e) {}
 }
 
 function normPhone(num) {
@@ -885,6 +904,19 @@ function shareCurrentAd() {
   lines.push(`شاهد الإعلان في سوقنا: ${shareLink}`);
   sendAnalyticsEvent("share_listing", { listing_id: String(a.id || a.title), category: String(a.type || "أخرى") });
   window.open("https://api.whatsapp.com/send?text=" + encodeURIComponent(lines.join("\n")), "_blank", "noopener,noreferrer");
+}
+
+function requestPriceAlert() {
+  const q = (searchQuery || "").trim();
+  const city = (curCity || "").trim();
+  const cat = (curFilter && !["الكل", "متاح", "المفضلة"].includes(curFilter)) ? curFilter : "";
+  const parts = ["سلام عليكم، أبلغوني عند توفر إعلان جديد في سوقنا:"];
+  if (cat) parts.push(`القسم: ${cat}`);
+  if (city) parts.push(`المدينة: ${city}`);
+  if (q) parts.push(`الكلمة: ${q}`);
+  if (!cat && !city && !q) parts.push("أي عرض جديد في المواشي أو الأعلاف.");
+  sendAnalyticsEvent("request_price_alert", { category: cat || "all", city: city || "all", query: q });
+  window.open(`https://api.whatsapp.com/send?phone=${ADMIN_PHONE}&text=${encodeURIComponent(parts.join("\n"))}`, "_blank", "noopener,noreferrer");
 }
 
 async function uploadSingleAdImage(dataUrl) {
@@ -1118,6 +1150,21 @@ function trackContactClick(ad, contactType = "whatsapp", source = "card") {
       }
     })
     .catch(() => queuePendingClick(logDoc));
+}
+
+function trackAdView(ad) {
+  if (!ad || !ad.id || ad.isLocalOnly || String(ad.id).startsWith("local_")) return;
+  const key = `souqna_viewed_${ad.id}`;
+  try { if (sessionStorage.getItem(key) === "1") return; sessionStorage.setItem(key, "1"); } catch (e) {}
+  ad.viewsCount = (Number(ad.viewsCount) || 0) + 1;
+  const viewsEl = document.getElementById("mViews");
+  if (viewsEl) viewsEl.textContent = `👁️ عدد المشاهدات: ${ad.viewsCount.toLocaleString("en-US")}`;
+  if (db && firebase.firestore?.FieldValue) {
+    db.collection("ads").doc(ad.id).set(
+      { viewsCount: firebase.firestore.FieldValue.increment(1) },
+      { merge: true }
+    ).catch(() => {});
+  }
 }
 
 function compressImage(file, maxW, quality, callback) {
@@ -1407,9 +1454,11 @@ function pickType(tp, btn) {
 
 function setFilter(tp, btn) {
   curFilter = tp;
+  adsLimit = PAGE_SIZE;
   document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
   if (btn) btn.classList.add("active");
   sendAnalyticsEvent("filter_ads", { category: tp });
+  subscribeAds();
   render();
 }
 
@@ -1468,6 +1517,7 @@ function viewAd(ad) {
 
   document.getElementById("mMeta").innerText = `${ad.city || ""} • ${ad.type || ""}`;
   document.getElementById("mTime").innerText = formatRelativeTime(ad.createdAtMs);
+  document.getElementById("mViews").innerText = `👁️ عدد المشاهدات: ${(Number(ad.viewsCount) || 0).toLocaleString("en-US")}`;
   const extraParts = [];
   if (ad.qty) extraParts.push("الكمية: " + ad.qty);
   if (ad.condition) extraParts.push("الحالة: " + ad.condition);
@@ -1485,6 +1535,7 @@ function viewAd(ad) {
   document.getElementById("reportAdBtn").href = `https://api.whatsapp.com/send?phone=${ADMIN_PHONE}&text=${encodeURIComponent(reportMsg)}`;
   document.getElementById("copyPhoneBtn").textContent = "📋 نسخ رقم البائع";
   document.getElementById("modal").style.display = "flex";
+  trackAdView(ad);
 }
 
 function copySellerPhone() {
@@ -1587,7 +1638,7 @@ function executeDeleteAd() {
   const removeLocally = (msg) => {
     ads = ads.filter(x => x.id !== id);
     if (favoriteIds.delete(String(id))) saveFavorites();
-    saveLocal(); render(); showToast(msg);
+    saveLocal(); render(); refreshTotalAdsCount(); showToast(msg);
   };
   if (!db || id.startsWith("local_")) { removeLocally("تم حذف الإعلان ✅"); return; }
   db.collection("ads").doc(id).delete()
@@ -1634,7 +1685,7 @@ function render() {
 
   updateCityFilterOptions(visiblePool);
   const sorted = sortAdsForDisplay(visiblePool);
-  setAdsCountDisplay(sorted.length);
+  setAdsCountDisplay(totalAdsCount > 0 ? totalAdsCount : sorted.length);
   updatePendingBar();
 
   const q = normalizeArabicSearch(searchQuery.trim());
@@ -1791,7 +1842,7 @@ async function publishAd() {
   const finalImgs = uploadRes.urls.filter(isSecureImgUrl).slice(0, MAX_PHOTOS);
   const adData = {
     title, price, city: city || "كل السودان", phone, type, status, soldAtMs: status === "sold" ? nowMs : 0, priceMode, payment, verified: false,
-    qty, condition, desc, img: finalImgs[0] || "", imgs: finalImgs, clicksCount: 0, createdAtMs: nowMs,
+    qty, condition, desc, img: finalImgs[0] || "", imgs: finalImgs, clicksCount: 0, viewsCount: 0, createdAtMs: nowMs,
     createdAt: (typeof firebase !== "undefined" && firebase.firestore?.FieldValue) ? firebase.firestore.FieldValue.serverTimestamp() : nowMs
   };
 
@@ -1799,7 +1850,7 @@ async function publishAd() {
     try { sessionStorage.setItem("souqna_last_post_ms", String(Date.now())); } catch (e) {}
     sendAnalyticsEvent("create_listing", { category: type, storage_mode: mode, photos_count: finalImgs.length });
     btn.disabled = false; btn.textContent = "+ أضف إعلان مجاني - بيع هسي";
-    resetSellForm(); render(); showToast(msg);
+    resetSellForm(); render(); refreshTotalAdsCount(); showToast(msg);
     document.getElementById("adsTitle").scrollIntoView({ behavior: "smooth" });
   };
 
@@ -1863,21 +1914,48 @@ function applyAdsSnapshot(snap) {
   hasMoreAds = docs.length > adsLimit;
   const fromDb = hasMoreAds ? docs.slice(0, adsLimit) : docs;
   const pendingLocal = ads.filter(a => a.isLocalOnly && String(a.id).startsWith("local_"));
-  ads = sortAdsForDisplay([...fromDb, ...pendingLocal]);
-  saveLocal();
+  const isFilteredQuery = (curFilter && !["الكل", "المفضلة"].includes(curFilter)) || Boolean(curCity);
+  if (isFilteredQuery) {
+    const mergedMap = new Map();
+    ads.forEach(a => mergedMap.set(a.id, a));
+    fromDb.forEach(a => mergedMap.set(a.id, a));
+    ads = sortAdsForDisplay([...Array.from(mergedMap.values()).filter(a => !(a.isLocalOnly && String(a.id).startsWith("local_"))), ...pendingLocal]);
+  } else {
+    ads = sortAdsForDisplay([...fromDb, ...pendingLocal]);
+    saveLocal();
+  }
   checkDeepLinkAd();
   scheduleRender();
+}
+
+function buildAdsQuery() {
+  let q = db.collection("ads");
+  const isTypeFilter = curFilter && !["الكل", "متاح", "المفضلة", "أخرى"].includes(curFilter);
+  if (isTypeFilter) q = q.where("type", "==", curFilter);
+  else if (curFilter === "متاح") q = q.where("status", "==", "available");
+  if (curCity) q = q.where("city", "==", curCity);
+  if (curSort === "price_asc") q = q.orderBy("price", "asc");
+  else if (curSort === "price_desc") q = q.orderBy("price", "desc");
+  else q = q.orderBy("createdAtMs", "desc");
+  return q.limit(adsLimit + 1);
 }
 
 function subscribeAds(showFeedback = false) {
   if (!db) { isLoadingAds = false; render(); return; }
   if (typeof adsUnsubscribe === "function") { adsUnsubscribe(); adsUnsubscribe = null; }
-  const fetchLimit = adsLimit + 1;
-  const q = db.collection("ads").orderBy("createdAtMs", "desc").limit(fetchLimit);
+  refreshTotalAdsCount();
+  const q = buildAdsQuery();
   const refreshBtn = document.getElementById("btnRefreshAds");
 
+  const runFallbackQuery = () => {
+    db.collection("ads").orderBy("createdAtMs", "desc").limit(adsLimit + 1).get()
+      .then((snap) => { applyAdsSnapshot(snap); if (showFeedback) showToast("تم تحديث الإعلانات ✅"); })
+      .catch(() => { isLoadingAds = false; scheduleRender(); if (showFeedback) showToast("تعذر التحديث الآن"); })
+      .finally(() => { if (refreshBtn) { refreshBtn.disabled = false; refreshBtn.textContent = "🔄 تحديث"; } });
+  };
+
   if (adminUser) {
-    adsUnsubscribe = q.onSnapshot(applyAdsSnapshot, () => { isLoadingAds = false; scheduleRender(); });
+    adsUnsubscribe = q.onSnapshot(applyAdsSnapshot, () => { runFallbackQuery(); });
     if (showFeedback) showToast("المتصفح متصل بالتحديث المباشر ✅");
   } else {
     if (refreshBtn) { refreshBtn.disabled = true; refreshBtn.textContent = "⏳..."; }
@@ -1885,15 +1963,9 @@ function subscribeAds(showFeedback = false) {
       .then((snap) => {
         applyAdsSnapshot(snap);
         if (showFeedback) showToast("تم تحديث الإعلانات ✅");
-      })
-      .catch(() => {
-        isLoadingAds = false;
-        scheduleRender();
-        if (showFeedback) showToast("تعذر التحديث الآن");
-      })
-      .finally(() => {
         if (refreshBtn) { refreshBtn.disabled = false; refreshBtn.textContent = "🔄 تحديث"; }
-      });
+      })
+      .catch(() => { runFallbackQuery(); });
   }
 }
 
@@ -1905,6 +1977,7 @@ bind("btnBrowse", () => {
 });
 bind("retryPendingBtn", retryPendingLocalAds);
 bind("btnRefreshAds", () => subscribeAds(true));
+bind("btnPriceAlert", requestPriceAlert);
 bind("btnShareSite", shareSite);
 bind("btnOpenLogs", () => requireAdminAuth("متابعة العمولات", openAdminLogsModal));
 bind("btnAdminAuth", handleAdminAuthButton);
@@ -1972,8 +2045,8 @@ galleryWrap?.addEventListener("touchend", (e) => {
 
 document.getElementById("fPrice")?.addEventListener("input", updatePriceHint);
 document.getElementById("searchInput")?.addEventListener("input", e => { searchQuery = e.target.value || ""; render(); });
-document.getElementById("cityFilter")?.addEventListener("change", e => { curCity = e.target.value || ""; render(); });
-document.getElementById("sortSelect")?.addEventListener("change", e => { curSort = e.target.value || "newest"; render(); });
+document.getElementById("cityFilter")?.addEventListener("change", e => { curCity = e.target.value || ""; adsLimit = PAGE_SIZE; subscribeAds(); render(); });
+document.getElementById("sortSelect")?.addEventListener("change", e => { curSort = e.target.value || "newest"; adsLimit = PAGE_SIZE; subscribeAds(); render(); });
 document.getElementById("mWA")?.addEventListener("click", () => { if (currentModalAd) trackContactClick(currentModalAd, "whatsapp", "modal"); });
 document.getElementById("mCall")?.addEventListener("click", () => { if (currentModalAd) trackContactClick(currentModalAd, "call", "modal"); });
 document.getElementById("authPassword")?.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); submitAdminAuth(); } });
@@ -2074,4 +2147,3 @@ if ("serviceWorker" in navigator) {
 </script>
 </body>
 </html>
-```
