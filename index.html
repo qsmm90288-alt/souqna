@@ -475,7 +475,6 @@ const KNOWN_TYPES = ["ضان", "ماعز", "بقر", "إبل", "أعلاف", "أ
 const MAX_PHOTOS = 2;
 const MAX_FILE_BYTES = 8 * 1024 * 1024;
 const MAX_LOCAL_ADS = 50;
-// يُفضّل ربط UPLOAD_PROXY_URL بـ Cloudflare Worker لإخفاء مفتاح ImgBB عن المتصفح
 const UPLOAD_PROXY_URL = "";
 const IMGBB_API_KEY = UPLOAD_PROXY_URL ? "" : "f3e8b52ba535627343eee3947608be67";
 const UPLOAD_TIMEOUT_MS = 45000;
@@ -694,10 +693,15 @@ function norm(a) {
   const primaryImg = isSecureImgUrl(candidatePrimary) ? candidatePrimary : (imgs[0] || "");
   const finalImgs = imgs.length ? imgs : (primaryImg ? [primaryImg] : []);
 
+  const parsedPriceNum = typeof a.priceNum === "number" && Number.isFinite(a.priceNum)
+    ? Math.max(0, Math.floor(a.priceNum))
+    : cleanIntPrice(a.price || a.cost);
+
   return {
     id: String(a.id || ""),
     title: String(a.title || a.name || "عرض بدون عنوان").trim().slice(0, 90),
-    price: String(cleanIntPrice(a.price || a.cost) || "").trim(),
+    price: parsedPriceNum ? String(parsedPriceNum) : "",
+    priceNum: parsedPriceNum,
     city: String(a.city || a.location || a.cityName || a.place || "كل السودان").trim().slice(0, 40),
     phone: String(a.phone || a.whatsapp || a.tel || "").trim().slice(0, 20),
     type: String(a.type || a.category || a.kind || a.section || "أخرى").trim().slice(0, 30),
@@ -721,10 +725,10 @@ function sortAdsForDisplay(list) {
     const bSold = b.status === "sold" ? 1 : 0;
     if (aSold !== bSold) return aSold - bSold;
     if (curSort === "price_asc") {
-      return (cleanIntPrice(a.price) || Number.MAX_SAFE_INTEGER) - (cleanIntPrice(b.price) || Number.MAX_SAFE_INTEGER);
+      return (a.priceNum || Number.MAX_SAFE_INTEGER) - (b.priceNum || Number.MAX_SAFE_INTEGER);
     }
     if (curSort === "price_desc") {
-      return cleanIntPrice(b.price) - cleanIntPrice(a.price);
+      return (b.priceNum || 0) - (a.priceNum || 0);
     }
     return (b.createdAtMs || 0) - (a.createdAtMs || 0);
   });
@@ -798,11 +802,12 @@ async function retryPendingLocalAds() {
   for (const item of pending) {
     try {
       const safeImgs = (item.imgs || []).filter(isSecureImgUrl).slice(0, MAX_PHOTOS);
+      const priceNum = cleanIntPrice(item.price);
       const payload = {
-        title: item.title, price: item.price, city: item.city, phone: item.phone,
+        title: item.title, price: String(priceNum), priceNum, city: item.city, phone: item.phone,
         type: item.type, status: item.status, soldAtMs: item.soldAtMs || 0, priceMode: item.priceMode, payment: item.payment,
         verified: Boolean(item.verified), qty: item.qty, condition: item.condition,
-        desc: item.desc, img: safeImgs[0] || "", imgs: safeImgs, clicksCount: 0, viewsCount: 0,
+        desc: item.desc, img: safeImgs[0] || "", imgs: safeImgs, clicksCount: 0, viewsCount: item.viewsCount || 0,
         createdAtMs: item.createdAtMs || Date.now(),
         createdAt: firebase.firestore?.FieldValue ? firebase.firestore.FieldValue.serverTimestamp() : Date.now()
       };
@@ -1458,6 +1463,7 @@ function setFilter(tp, btn) {
   document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
   if (btn) btn.classList.add("active");
   sendAnalyticsEvent("filter_ads", { category: tp });
+  if (tp === "المفضلة") { render(); return; }
   subscribeAds();
   render();
 }
@@ -1612,7 +1618,7 @@ async function saveEditedAd() {
       ? (target.status === "sold" && prevSoldAtMs ? prevSoldAtMs : Date.now())
       : 0;
     const updatedFields = {
-      title, price, city, phone, type, status, soldAtMs: nextSoldAtMs, priceMode, payment, verified,
+      title, price, priceNum, city, phone, type, status, soldAtMs: nextSoldAtMs, priceMode, payment, verified,
       qty, condition, desc, img: finalImgs[0] || "", imgs: finalImgs,
       createdAtMs: target.createdAtMs || Date.now(), isLocalOnly: false
     };
@@ -1772,7 +1778,7 @@ function render() {
 
   const loadMoreWrap = document.getElementById("loadMoreWrap");
   if (loadMoreWrap) {
-    loadMoreWrap.style.display = (db && hasMoreAds) ? "block" : "none";
+    loadMoreWrap.style.display = (db && hasMoreAds && curFilter !== "المفضلة") ? "block" : "none";
   }
 }
 
@@ -1841,7 +1847,7 @@ async function publishAd() {
 
   const finalImgs = uploadRes.urls.filter(isSecureImgUrl).slice(0, MAX_PHOTOS);
   const adData = {
-    title, price, city: city || "كل السودان", phone, type, status, soldAtMs: status === "sold" ? nowMs : 0, priceMode, payment, verified: false,
+    title, price, priceNum, city: city || "كل السودان", phone, type, status, soldAtMs: status === "sold" ? nowMs : 0, priceMode, payment, verified: false,
     qty, condition, desc, img: finalImgs[0] || "", imgs: finalImgs, clicksCount: 0, viewsCount: 0, createdAtMs: nowMs,
     createdAt: (typeof firebase !== "undefined" && firebase.firestore?.FieldValue) ? firebase.firestore.FieldValue.serverTimestamp() : nowMs
   };
@@ -1934,8 +1940,8 @@ function buildAdsQuery() {
   if (isTypeFilter) q = q.where("type", "==", curFilter);
   else if (curFilter === "متاح") q = q.where("status", "==", "available");
   if (curCity) q = q.where("city", "==", curCity);
-  if (curSort === "price_asc") q = q.orderBy("price", "asc");
-  else if (curSort === "price_desc") q = q.orderBy("price", "desc");
+  if (curSort === "price_asc") q = q.orderBy("priceNum", "asc");
+  else if (curSort === "price_desc") q = q.orderBy("priceNum", "desc");
   else q = q.orderBy("createdAtMs", "desc");
   return q.limit(adsLimit + 1);
 }
@@ -2046,7 +2052,7 @@ galleryWrap?.addEventListener("touchend", (e) => {
 document.getElementById("fPrice")?.addEventListener("input", updatePriceHint);
 document.getElementById("searchInput")?.addEventListener("input", e => { searchQuery = e.target.value || ""; render(); });
 document.getElementById("cityFilter")?.addEventListener("change", e => { curCity = e.target.value || ""; adsLimit = PAGE_SIZE; subscribeAds(); render(); });
-document.getElementById("sortSelect")?.addEventListener("change", e => { curSort = e.target.value || "newest"; adsLimit = PAGE_SIZE; subscribeAds(); render(); });
+document.getElementById("sortSelect")?.addEventListener("change", e => { curSort = e.target.value || "newest"; adsLimit = PAGE_SIZE; if (curFilter !== "المفضلة") subscribeAds(); render(); });
 document.getElementById("mWA")?.addEventListener("click", () => { if (currentModalAd) trackContactClick(currentModalAd, "whatsapp", "modal"); });
 document.getElementById("mCall")?.addEventListener("click", () => { if (currentModalAd) trackContactClick(currentModalAd, "call", "modal"); });
 document.getElementById("authPassword")?.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); submitAdminAuth(); } });
