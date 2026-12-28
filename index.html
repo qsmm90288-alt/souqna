@@ -523,7 +523,7 @@ const DUPLICATE_WINDOW_MS = 5 * 60 * 1000;
 const PAGE_SIZE = 15;
 const SOLD_HIDE_MS = 7 * 24 * 60 * 60 * 1000;
 const SOQNA_NOTIF_KEY = "soqna_notif_settings_v1";
-const VAPID_KEY = "ضع_هنا_VAPID_KEY_من_Firebase_Cloud_Messaging";
+const VAPID_KEY = "BPYLXwbT_aFpejd3-21k728EjEXoPUxJn_qew5Ucozgh9YYLKDD58Jw5sF3Ly_HeN56tBwA2MoS0iaCxQDV8S_o";
 
 const firebaseConfig = {
   apiKey: "AIzaSyAV6X853x5a6OhlYbG0TT3m1PujIRn0sx0",
@@ -1407,7 +1407,7 @@ function closeConfirmDelete() { pendingDeleteId = ""; document.getElementById("c
 
 function stopLogsListeners() {
   if (typeof logsUnsubscribe === "function") { logsUnsubscribe(); logsUnsubscribe = null; }
-  if (typeof clicksStatsUnsubscribe === "function") { clicksStatsUnsubscribe(); clicksStatsUnsubscribe = null; }
+  if (typeof clicksStatsUnsubscribe === "function") { clicksStatsUnsubscribe = null; }
 }
 
 function closeLogsModal() { stopLogsListeners(); document.getElementById("logsModal").style.display = "none"; }
