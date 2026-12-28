@@ -208,6 +208,7 @@ footer{padding:12px 16px 14px}
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-messaging-compat.js"></script>
 </head>
 <body>
 <header>
@@ -256,7 +257,7 @@ footer{padding:12px 16px 14px}
 </div>
 <div class="search-wrap">
   <input id="searchInput" type="search" placeholder="ابحث بالاسم أو المدينة (مثال: الكاملين، مدني، ضان)...">
-  <button type="button" class="alert-btn" id="btnPriceAlert">🔔 أبلغني</button>
+  <button type="button" class="alert-btn" id="btnPriceAlert">🔔 إشعارات</button>
 </div>
 <div class="controls-row">
   <select id="cityFilter" aria-label="تصفية حسب المدينة">
@@ -464,6 +465,41 @@ footer{padding:12px 16px 14px}
   </div>
 </div>
 
+<!-- شاشة إعدادات الإشعارات - سوقنا -->
+<div id="soqna-notif-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,.6); z-index:150; align-items:center; justify-content:center; padding:16px;" dir="rtl">
+  <div style="background:#fbf8ef; color:#1f2937; width:100%; max-width:420px; border-radius:18px; overflow:hidden; box-shadow:0 18px 40px rgba(0,0,0,.25);">
+    <div style="background:#15803d; color:#fff; padding:15px 18px; display:flex; align-items:center; justify-content:space-between;">
+      <div style="font-weight:800; font-size:17px;">🔔 إعدادات إشعارات سوقنا</div>
+      <button type="button" onclick="closeSoqnaNotifModal()" style="background:rgba(255,255,255,.2); color:#fff; border:none; border-radius:10px; width:34px; height:34px; font-size:18px; cursor:pointer;">✕</button>
+    </div>
+    <div style="padding:18px; display:flex; flex-direction:column; gap:12px;">
+      <label style="display:flex; align-items:center; justify-content:space-between; background:#fff; padding:12px 14px; border-radius:12px; border:1px solid #e5e7eb; cursor:pointer;">
+        <span style="font-weight:700;">تفعيل إشعارات الإعلانات الجديدة</span>
+        <input id="notif-enabled" type="checkbox" style="width:20px; height:20px; margin:0; accent-color:#15803d;">
+      </label>
+      <div style="background:#fff; padding:12px 14px; border-radius:12px; border:1px solid #e5e7eb;">
+        <div style="font-weight:700; margin-bottom:8px; font-size:14px;">الأقسام التي تهمك:</div>
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          <label style="display:flex; align-items:center; gap:10px; cursor:pointer;"><input id="topic-livestock" type="checkbox" style="width:18px; height:18px; margin:0; accent-color:#15803d;"><span>🐑 المواشي</span></label>
+          <label style="display:flex; align-items:center; gap:10px; cursor:pointer;"><input id="topic-feed" type="checkbox" style="width:18px; height:18px; margin:0; accent-color:#15803d;"><span>🌾 الأعلاف</span></label>
+          <label style="display:flex; align-items:center; gap:10px; cursor:pointer;"><input id="topic-vet" type="checkbox" style="width:18px; height:18px; margin:0; accent-color:#15803d;"><span>💊 الأدوية البيطرية</span></label>
+        </div>
+      </div>
+      <div style="background:#fff; padding:12px 14px; border-radius:12px; border:1px solid #e5e7eb;">
+        <div style="font-weight:700; margin-bottom:6px; font-size:14px;">طريقة التنبيه:</div>
+        <select id="notif-mode" style="margin:0; padding:10px; border-radius:10px; background:#fbf8ef; font-size:14px;">
+          <option value="sound">صوت إشعار قصير (الافتراضي)</option>
+          <option value="silent">صامت (بدون صوت)</option>
+          <option value="digest">ملخص يومي</option>
+        </select>
+      </div>
+      <button type="button" onclick="previewSoqnaAlertSound()" style="background:#f3f4f6; color:#111827; border:1px solid #d1d5db; border-radius:12px; padding:10px; font-weight:700; cursor:pointer;">🔊 تجربة صوت التنبيه</button>
+      <button type="button" onclick="saveSoqnaNotifSettings()" style="background:#facc15; color:#111; border:none; border-radius:12px; padding:12px; font-weight:800; font-size:15px; cursor:pointer;">حفظ الإعدادات</button>
+      <div id="notif-status" style="font-size:13px; color:#15803d; font-weight:700; min-height:18px; text-align:center;"></div>
+    </div>
+  </div>
+</div>
+
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -486,6 +522,8 @@ const ADMIN_CLICKS_TOGGLE_KEY = "souqna_show_admin_clicks";
 const DUPLICATE_WINDOW_MS = 5 * 60 * 1000;
 const PAGE_SIZE = 15;
 const SOLD_HIDE_MS = 7 * 24 * 60 * 60 * 1000;
+const SOQNA_NOTIF_KEY = "soqna_notif_settings_v1";
+const VAPID_KEY = "ضع_هنا_VAPID_KEY_من_Firebase_Cloud_Messaging";
 
 const firebaseConfig = {
   apiKey: "AIzaSyAV6X853x5a6OhlYbG0TT3m1PujIRn0sx0",
@@ -497,7 +535,7 @@ const firebaseConfig = {
   measurementId: "G-GXVXFE4VSY"
 };
 
-let auth = null, db = null, adminUser = null, visitsListenerStarted = false, visitCountedInSession = false;
+let auth = null, db = null, fcmMessaging = null, adminUser = null, visitsListenerStarted = false, visitCountedInSession = false;
 let deepLinkHandled = false, adsLimit = PAGE_SIZE, hasMoreAds = false, adsUnsubscribe = null, deferredInstallPrompt = null;
 let isLoadingAds = true, totalAdsCount = 0;
 
@@ -506,6 +544,7 @@ try {
     if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
     if (firebase.auth) auth = firebase.auth();
     db = firebase.firestore();
+    if (firebase.messaging && firebase.messaging.isSupported()) fcmMessaging = firebase.messaging();
   }
 } catch (e) { console.error("Firebase init error:", e); }
 
@@ -552,6 +591,88 @@ let pendingAuthAction = null, pendingDeleteId = "", currentModalAd = null;
 let modalPhotos = [], modalPhotoIndex = 0, adminLogsCache = [], totalClicksStats = null;
 let logsUnsubscribe = null, clicksStatsUnsubscribe = null, renderTimer = null;
 let lastClickDedupeKey = "", lastClickDedupeMs = 0;
+
+function getDefaultNotifSettings() {
+  return { enabled: false, topics: { livestock: true, feed: true, vet: false }, mode: "sound" };
+}
+
+function loadSoqnaNotifSettings() {
+  try { return { ...getDefaultNotifSettings(), ...JSON.parse(localStorage.getItem(SOQNA_NOTIF_KEY) || "{}") }; }
+  catch { return getDefaultNotifSettings(); }
+}
+
+function openSoqnaNotifModal() {
+  const s = loadSoqnaNotifSettings();
+  document.getElementById("notif-enabled").checked = !!s.enabled;
+  document.getElementById("topic-livestock").checked = !!s.topics?.livestock;
+  document.getElementById("topic-feed").checked = !!s.topics?.feed;
+  document.getElementById("topic-vet").checked = !!s.topics?.vet;
+  document.getElementById("notif-mode").value = s.mode || "sound";
+  document.getElementById("notif-status").textContent = "";
+  document.getElementById("soqna-notif-modal").style.display = "flex";
+}
+
+function closeSoqnaNotifModal() {
+  document.getElementById("soqna-notif-modal").style.display = "none";
+}
+
+function previewSoqnaAlertSound() {
+  const mode = document.getElementById("notif-mode")?.value || loadSoqnaNotifSettings().mode;
+  const statusEl = document.getElementById("notif-status");
+  if (mode !== "sound") { if (statusEl) statusEl.textContent = "الوضع الحالي لا يشغّل صوتاً فورياً."; return; }
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator(), gain = ctx.createGain();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(740, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(980, ctx.currentTime + 0.16);
+    gain.gain.setValueAtTime(0.18, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.32);
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.start(); osc.stop(ctx.currentTime + 0.34);
+    if (statusEl) statusEl.textContent = "تم تشغيل نغمة التجربة 🔊";
+  } catch { if (statusEl) statusEl.textContent = "تعذر تشغيل الصوت على هذا الجهاز."; }
+}
+
+async function saveSoqnaNotifSettings() {
+  const enabled = document.getElementById("notif-enabled").checked;
+  const statusEl = document.getElementById("notif-status");
+  const settings = {
+    enabled,
+    topics: {
+      livestock: document.getElementById("topic-livestock").checked,
+      feed: document.getElementById("topic-feed").checked,
+      vet: document.getElementById("topic-vet").checked
+    },
+    mode: document.getElementById("notif-mode").value
+  };
+
+  if (enabled && "Notification" in window && Notification.permission === "default") {
+    const perm = await Notification.requestPermission();
+    if (perm !== "granted") { statusEl.textContent = "لم يتم منح إذن الإشعارات من المتصفح."; return; }
+  }
+
+  localStorage.setItem(SOQNA_NOTIF_KEY, JSON.stringify(settings));
+  if (!enabled) { statusEl.textContent = "تم إيقاف الإشعارات."; return; }
+
+  try {
+    if (fcmMessaging && db && VAPID_KEY && !VAPID_KEY.startsWith("ضع_هنا")) {
+      const swReg = await navigator.serviceWorker.register("./firebase-messaging-sw.js");
+      const token = await fcmMessaging.getToken({ vapidKey: VAPID_KEY, serviceWorkerRegistration: swReg });
+      if (token) {
+        const selectedTopics = Object.entries(settings.topics).filter(([, v]) => v).map(([k]) => k);
+        await db.collection("push_subscribers").doc(token).set({
+          token, topics: selectedTopics, mode: settings.mode, updatedAtMs: Date.now()
+        }, { merge: true });
+        statusEl.textContent = "تم تفعيل الإشعارات وحفظ جهازك بنجاح ✅";
+        return;
+      }
+    }
+    statusEl.textContent = "تم حفظ الإعدادات ✅ (أضف VAPID_KEY لتسجيل السحابة)";
+  } catch (e) {
+    statusEl.textContent = "تم حفظ الإعدادات محلياً، تعذر التسجيل في السحابة.";
+  }
+}
 
 function loadFavorites() {
   try {
@@ -909,19 +1030,6 @@ function shareCurrentAd() {
   lines.push(`شاهد الإعلان في سوقنا: ${shareLink}`);
   sendAnalyticsEvent("share_listing", { listing_id: String(a.id || a.title), category: String(a.type || "أخرى") });
   window.open("https://api.whatsapp.com/send?text=" + encodeURIComponent(lines.join("\n")), "_blank", "noopener,noreferrer");
-}
-
-function requestPriceAlert() {
-  const q = (searchQuery || "").trim();
-  const city = (curCity || "").trim();
-  const cat = (curFilter && !["الكل", "متاح", "المفضلة"].includes(curFilter)) ? curFilter : "";
-  const parts = ["سلام عليكم، أبلغوني عند توفر إعلان جديد في سوقنا:"];
-  if (cat) parts.push(`القسم: ${cat}`);
-  if (city) parts.push(`المدينة: ${city}`);
-  if (q) parts.push(`الكلمة: ${q}`);
-  if (!cat && !city && !q) parts.push("أي عرض جديد في المواشي أو الأعلاف.");
-  sendAnalyticsEvent("request_price_alert", { category: cat || "all", city: city || "all", query: q });
-  window.open(`https://api.whatsapp.com/send?phone=${ADMIN_PHONE}&text=${encodeURIComponent(parts.join("\n"))}`, "_blank", "noopener,noreferrer");
 }
 
 async function uploadSingleAdImage(dataUrl) {
@@ -1983,7 +2091,7 @@ bind("btnBrowse", () => {
 });
 bind("retryPendingBtn", retryPendingLocalAds);
 bind("btnRefreshAds", () => subscribeAds(true));
-bind("btnPriceAlert", requestPriceAlert);
+bind("btnPriceAlert", openSoqnaNotifModal);
 bind("btnShareSite", shareSite);
 bind("btnOpenLogs", () => requireAdminAuth("متابعة العمولات", openAdminLogsModal));
 bind("btnAdminAuth", handleAdminAuthButton);
@@ -2077,13 +2185,13 @@ window.addEventListener("online", () => {
 });
 
 document.addEventListener("keydown", e => {
-  if (e.key === "Escape") { closeModal(); closeAuthModal(); closeConfirmDelete(); closeLogsModal(); closeEditModal(); }
+  if (e.key === "Escape") { closeModal(); closeAuthModal(); closeConfirmDelete(); closeLogsModal(); closeEditModal(); closeSoqnaNotifModal(); }
 });
 
 window.addEventListener("pagehide", stopLogsListeners);
 window.addEventListener("beforeunload", stopLogsListeners);
 
-["modal", "authModal", "editModal", "logsModal", "confirmModal"].forEach(id => {
+["modal", "authModal", "editModal", "logsModal", "confirmModal", "soqna-notif-modal"].forEach(id => {
   const el = document.getElementById(id);
   el?.addEventListener("click", e => {
     if (e.target === e.currentTarget) {
@@ -2092,6 +2200,7 @@ window.addEventListener("beforeunload", stopLogsListeners);
       else if (id === "authModal") closeAuthModal();
       else if (id === "confirmModal") closeConfirmDelete();
       else if (id === "modal") closeModal();
+      else if (id === "soqna-notif-modal") closeSoqnaNotifModal();
       else el.style.display = "none";
     }
   });
@@ -2114,6 +2223,19 @@ function handleMultiPhotoInput(inputEl, targetList, gridId, onRefresh) {
 
 document.getElementById("imgInput")?.addEventListener("change", function () { handleMultiPhotoInput(this, currentImgs, "previewGrid"); });
 document.getElementById("editImgInput")?.addEventListener("change", function () { handleMultiPhotoInput(this, editingImgs, "editPreviewGrid", refreshEditPreviewGrid); });
+
+if (fcmMessaging) {
+  fcmMessaging.onMessage((payload) => {
+    const saved = loadSoqnaNotifSettings();
+    if (saved.enabled && saved.mode === "sound") previewSoqnaAlertSound();
+    if (saved.enabled && Notification.permission === "granted") {
+      new Notification(payload.notification?.title || "سوقنا", {
+        body: payload.notification?.body || "نزل إعلان جديد.",
+        icon: "./icon-192.jpg"
+      });
+    }
+  });
+}
 
 updateNetworkStatusBar();
 loadFavorites();
