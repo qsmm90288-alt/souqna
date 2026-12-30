@@ -283,8 +283,8 @@ footer{padding:12px 16px 14px}
 
 <!-- تبويبات التبديل بين المعروض للبيع ومطلوب للشراء -->
 <div class="kind-tabs">
-  <button type="button" class="kind-tab active-sell" id="tabKindSell" data-kind="sell">🟢 معروض للبيع</button>
-  <button type="button" class="kind-tab" id="tabKindBuy" data-kind="buy">🟡 مطلوب للشراء</button>
+  <button type="button" class="kind-tab active-sell" id="tabKindSell" data-kind="sell">🟢 معروض للبيع (0)</button>
+  <button type="button" class="kind-tab" id="tabKindBuy" data-kind="buy">🟡 مطلوب للشراء (0)</button>
 </div>
 
 <div class="search-wrap">
@@ -630,12 +630,28 @@ let modalPhotos = [], modalPhotoIndex = 0, adminLogsCache = [], totalClicksStats
 let logsUnsubscribe = null, clicksStatsUnsubscribe = null, renderTimer = null;
 let lastClickDedupeKey = "", lastClickDedupeMs = 0;
 
+function updateKindTabCounts(pool = ads) {
+  const nowMs = Date.now();
+  const visible = pool.filter(a => {
+    if (adminUser) return true;
+    const soldRefMs = a.soldAtMs || a.createdAtMs || 0;
+    return !(a.status === "sold" && soldRefMs && (nowMs - soldRefMs) > SOLD_HIDE_MS);
+  });
+  const sellCount = visible.filter(x => (x.adKind || "sell") !== "buy").length;
+  const buyCount = visible.filter(x => x.adKind === "buy").length;
+  const tabSell = document.getElementById("tabKindSell");
+  const tabBuy = document.getElementById("tabKindBuy");
+  if (tabSell) tabSell.textContent = `🟢 معروض للبيع (${sellCount})`;
+  if (tabBuy) tabBuy.textContent = `🟡 مطلوب للشراء (${buyCount})`;
+}
+
 function setCurAdKind(kind) {
   curAdKind = kind === "buy" ? "buy" : "sell";
   const tabSell = document.getElementById("tabKindSell");
   const tabBuy = document.getElementById("tabKindBuy");
   if (tabSell) tabSell.classList.toggle("active-sell", curAdKind === "sell");
   if (tabBuy) tabBuy.classList.toggle("active-buy", curAdKind === "buy");
+  updateKindTabCounts();
   const adsTitle = document.getElementById("adsTitle");
   if (adsTitle) adsTitle.textContent = curAdKind === "buy" ? "📢 طلبات الشراء" : "🔥 أحدث الإعلانات";
   render();
@@ -1871,6 +1887,7 @@ function render() {
   if (isLoadingAds && !ads.length) {
     renderSkeletons(box);
     no.style.display = "none";
+    updateKindTabCounts([]);
     return;
   }
 
@@ -1882,6 +1899,7 @@ function render() {
     return true;
   });
 
+  updateKindTabCounts(visiblePool);
   updateCityFilterOptions(visiblePool);
   const sorted = sortAdsForDisplay(visiblePool);
   setAdsCountDisplay(totalAdsCount > 0 ? totalAdsCount : sorted.length);
