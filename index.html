@@ -563,6 +563,9 @@ const DUPLICATE_WINDOW_MS = 5 * 60 * 1000;
 const PAGE_SIZE = 15;
 const SOLD_HIDE_MS = 7 * 24 * 60 * 60 * 1000;
 const SOQNA_NOTIF_KEY = "soqna_notif_settings_v1";
+const IGNORE_OWNER_VISIT_KEY = "souqna_ignore_visits";
+const LAST_VISIT_MS_KEY = "souqna_last_visit_ms";
+const VISIT_COOLDOWN_MS = 24 * 60 * 60 * 1000;
 
 const firebaseConfig = {
   apiKey: "AIzaSyAV6X853x5a6OhlYbG0TT3m1PujIRn0sx0",
@@ -1347,6 +1350,7 @@ function trackContactClick(ad, contactType = "whatsapp", source = "card") {
 
 function trackAdView(ad) {
   if (!ad || !ad.id || ad.isLocalOnly || String(ad.id).startsWith("local_")) return;
+  if (adminUser || isIgnoredOwnerDevice()) return;
   const key = `souqna_viewed_${ad.id}`;
   try { if (sessionStorage.getItem(key) === "1") return; sessionStorage.setItem(key, "1"); } catch (e) {}
   ad.viewsCount = (Number(ad.viewsCount) || 0) + 1;
@@ -1412,10 +1416,22 @@ function refreshEditPreviewGrid() {
   }, isSavingEdit);
 }
 
+function isIgnoredOwnerDevice() {
+  try { return localStorage.getItem(IGNORE_OWNER_VISIT_KEY) === "1"; } catch (e) { return false; }
+}
+
+function markIgnoredOwnerDevice() {
+  try { localStorage.setItem(IGNORE_OWNER_VISIT_KEY, "1"); } catch (e) {}
+}
+
 async function verifyIsAdmin(user) {
   if (!user || !db) return false;
-  try { const snap = await db.collection("admins").doc(user.uid).get(); return snap.exists && snap.data()?.active === true; }
-  catch (e) { return false; }
+  try {
+    const snap = await db.collection("admins").doc(user.uid).get();
+    const ok = snap.exists && snap.data()?.active === true;
+    if (ok) markIgnoredOwnerDevice();
+    return ok;
+  } catch (e) { return false; }
 }
 
 function updateAdminAuthUI() {
@@ -1459,7 +1475,7 @@ function submitAdminAuth() {
       const ok = await verifyIsAdmin(cred.user);
       btn.disabled = false; btn.textContent = "تسجيل الدخول";
       if (!ok) { adminUser = null; updateAdminAuthUI(); await auth.signOut().catch(() => {}); errEl.innerText = "هذا الحساب غير مضاف في مجموعة admins بصلاحية active: true"; return; }
-      adminUser = cred.user; updateAdminAuthUI();
+      adminUser = cred.user; markIgnoredOwnerDevice(); updateAdminAuthUI();
       const fn = pendingAuthAction; closeAuthModal();
       showToast("تم تسجيل دخول الإدارة ✅");
       if (typeof fn === "function") fn();
@@ -2125,16 +2141,19 @@ function trackAndListenVisits(isAdmin) {
     }, () => {});
   }
 
-  if (isAdmin || visitCountedInSession) return;
-  let countedInSession = false;
-  try { countedInSession = sessionStorage.getItem("souqna_visit_counted") === "1"; } catch (e) {}
-  if (!countedInSession && firebase.firestore?.FieldValue) {
+  if (isAdmin || isIgnoredOwnerDevice() || visitCountedInSession) return;
+
+  let lastVisitMs = 0;
+  try { lastVisitMs = Number(localStorage.getItem(LAST_VISIT_MS_KEY) || "0"); } catch (e) {}
+  if (lastVisitMs && (Date.now() - lastVisitMs) < VISIT_COOLDOWN_MS) return;
+
+  if (firebase.firestore?.FieldValue) {
     visitCountedInSession = true;
     visitRef.set(
       { count: firebase.firestore.FieldValue.increment(1), updatedAtMs: Date.now() },
       { merge: true }
     ).then(() => {
-      try { sessionStorage.setItem("souqna_visit_counted", "1"); } catch (e) {}
+      try { localStorage.setItem(LAST_VISIT_MS_KEY, String(Date.now())); } catch (e) {}
     }).catch(() => { visitCountedInSession = false; });
   }
 }
@@ -2361,7 +2380,6 @@ setFormAdKind("sell");
 setCurAdKind("sell");
 checkDeepLinkAd();
 flushPendingClicks();
-trackAndListenVisits(false);
 subscribeAds();
 
 if (auth) {
@@ -2379,7 +2397,7 @@ if (auth) {
       showToast("هذا الحساب لا يملك صلاحية أدمن مفعّلة");
       trackAndListenVisits(false); return;
     }
-    adminUser = user; updateAdminAuthUI(); flushPendingClicks(); trackAndListenVisits(true); subscribeAds();
+    adminUser = user; markIgnoredOwnerDevice(); updateAdminAuthUI(); flushPendingClicks(); trackAndListenVisits(true); subscribeAds();
   });
 } else { trackAndListenVisits(false); }
 
