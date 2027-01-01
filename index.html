@@ -1630,6 +1630,37 @@ function renderAdminLogs() {
   });
 }
 
+
+if (typeof window.soqnaHookAdminLogs !== "function") {
+  window.soqnaHookAdminLogs = function() {
+    const box = document.getElementById("logsList");
+    if (!box || typeof renderFollowupActionsHTML !== "function") return;
+    const rows = Array.isArray(window.adminLogsCache) ? window.adminLogsCache : [];
+    const cards = box.children;
+    for (let i = 0; i < cards.length; i++) {
+      const card = cards[i];
+      if (!card || card.querySelector(".soqna-followup-box")) continue;
+      const raw = rows[i] || {};
+      const item = {
+        title: raw.itemTitle || raw.title || raw.adTitle || "الإعلان",
+        price: raw.price ?? raw.itemPrice ?? 0,
+        commission: raw.commission,
+        sellerPhone: raw.sellerPhone || raw.phone || "",
+        isDuplicate: Boolean(raw.isDuplicate),
+        dupCount: raw.dupCount || 1
+      };
+      card.insertAdjacentHTML("beforeend", renderFollowupActionsHTML(item, i));
+    }
+    if (typeof bindFollowupEvents === "function") {
+      bindFollowupEvents(box, rows, (item, status) => {
+        if (item && typeof updateLogStatus === "function" && item.id) {
+          try { updateLogStatus(item.id, status); } catch (_) {}
+        }
+      });
+    }
+  };
+}
+
 function openAdminLogsModal() {
   if (!adminUser) { requireAdminAuth("متابعة العمولات", openAdminLogsModal); return; }
   stopLogsListeners(); totalClicksStats = null;
@@ -2414,5 +2445,6 @@ if ("serviceWorker" in navigator) {
   });
 }
 </script>
+<style>.soqna-followup-box{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.soqna-tpl-select,.soqna-btn-copy{padding:6px 10px;border-radius:8px;border:1px solid #cbd5e1;background:#fff}.soqna-btn-wa{padding:6px 12px;border:0;border-radius:8px;background:#16a34a;color:#fff}</style><script src="./followup-templates.js"></script>
 </body>
 </html>
