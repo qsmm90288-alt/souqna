@@ -1659,6 +1659,8 @@ if (typeof window.soqnaHookAdminLogs !== "function") {
       });
     }
   };
+  window.adminLogsCache = adminLogsCache;
+  if (typeof window.soqnaHookAdminLogs === 'function') { try { window.soqnaHookAdminLogs(); } catch (_) {} }
 }
 
 function openAdminLogsModal() {
