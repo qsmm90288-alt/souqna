@@ -1628,6 +1628,10 @@ function renderAdminLogs() {
     div.appendChild(sel);
     listEl.appendChild(div);
   });
+  window.adminLogsCache = displayLogs;
+  if (typeof window.soqnaHookAdminLogs === "function") {
+    try { window.soqnaHookAdminLogs(); } catch (e) { console.error("soqnaHookAdminLogs error:", e); }
+  }
 }
 
 
@@ -1646,8 +1650,8 @@ if (typeof window.soqnaHookAdminLogs !== "function") {
         price: raw.price ?? raw.itemPrice ?? 0,
         commission: raw.commission,
         sellerPhone: raw.sellerPhone || raw.phone || "",
-        isDuplicate: Boolean(raw.isDuplicate),
-        dupCount: raw.dupCount || 1
+        isDuplicate: Boolean(raw.isDuplicate || (raw.duplicateCount || 1) > 1),
+        dupCount: raw.dupCount || raw.duplicateCount || 1
       };
       card.insertAdjacentHTML("beforeend", renderFollowupActionsHTML(item, i));
     }
@@ -1659,8 +1663,6 @@ if (typeof window.soqnaHookAdminLogs !== "function") {
       });
     }
   };
-  window.adminLogsCache = adminLogsCache;
-  if (typeof window.soqnaHookAdminLogs === 'function') { try { window.soqnaHookAdminLogs(); } catch (_) {} }
 }
 
 function openAdminLogsModal() {
@@ -2447,6 +2449,6 @@ if ("serviceWorker" in navigator) {
   });
 }
 </script>
-<style>.soqna-followup-box{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.soqna-tpl-select,.soqna-btn-copy{padding:6px 10px;border-radius:8px;border:1px solid #cbd5e1;background:#fff}.soqna-btn-wa{padding:6px 12px;border:0;border-radius:8px;background:#16a34a;color:#fff}</style><script src="./followup-templates.js"></script>
+<style>.soqna-followup-box{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.soqna-tpl-select,.soqna-btn-copy{padding:6px 10px;border-radius:8px;border:1px solid #cbd5e1;background:#fff}.soqna-btn-wa{padding:6px 12px;border:0;border-radius:8px;background:#16a34a;color:#fff}</style><script src="./followup-templates.js" onload="if(typeof window.soqnaHookAdminLogs==='function')window.soqnaHookAdminLogs()"></script>
 </body>
 </html>
